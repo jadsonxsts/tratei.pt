@@ -89,12 +89,10 @@ function PedirOrcamentoWizard() {
   >([]);
   const [uploading, setUploading] = useState(false);
 
-  // Auth inline no Passo 3 (se visitante ainda não tiver sessão)
+  // Dados do cliente no Passo 3 (sem cadastro/senha)
   const [user, setUser] = useState<SessionUser | null>(null);
-  const [authMode, setAuthMode] = useState<"register" | "login">("register");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -169,28 +167,6 @@ function PedirOrcamentoWizard() {
     setSubmitting(true);
 
     try {
-      // Se não estiver autenticado, cria conta ou faz login antes de publicar
-      if (!user) {
-        const endpoint =
-          authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-        const payload =
-          authMode === "register"
-            ? { fullName, email, password, role: "CLIENT" }
-            : { email, password };
-
-        const authRes = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const authData = await authRes.json();
-        if (!authRes.ok) {
-          setError(authData.error ?? "Não foi possível autenticar.");
-          return;
-        }
-        setUser(authData.user);
-      }
-
       const res = await fetch("/api/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -203,6 +179,12 @@ function PedirOrcamentoWizard() {
           desiredDeadlineAt: desiredDeadlineAt || null,
           budgetEur: budgetEur ? Number(budgetEur) : null,
           documentIds: uploadedDocs.map((d) => d.id),
+          ...(!user
+            ? {
+                guestName: fullName,
+                guestEmail: email,
+              }
+            : {}),
         }),
       });
 
@@ -705,51 +687,29 @@ function PedirOrcamentoWizard() {
 
           {!user ? (
             <div className="space-y-4 pt-1">
-              <div className="flex items-center justify-between">
+              <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Onde devemos enviar as propostas?
+                  Onde devemos enviar o seu link e propostas?
                 </h3>
-                <div className="inline-flex rounded-lg bg-[#F8F7F4] p-0.5 border border-[#E6E4DD] text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode("register")}
-                    className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                      authMode === "register"
-                        ? "bg-white text-[#0F4C5C] shadow-xs"
-                        : "text-slate-600"
-                    }`}
-                  >
-                    Criar conta
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode("login")}
-                    className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                      authMode === "login"
-                        ? "bg-white text-[#0F4C5C] shadow-xs"
-                        : "text-slate-600"
-                    }`}
-                  >
-                    Já tenho conta
-                  </button>
-                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Não precisa criar conta nem definir palavra-passe — acompanha
+                  tudo pelo seu código único <code>TR######</code>.
+                </p>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3.5">
-                {authMode === "register" && (
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nome completo *
-                    </label>
-                    <input
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Ex.: Ana Sofia Mendes"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nome completo *
+                  </label>
+                  <input
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Ex.: Ana Sofia Mendes"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Email *
@@ -760,20 +720,6 @@ function PedirOrcamentoWizard() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="nome@exemplo.pt"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Palavra-passe *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 8 caracteres"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
                   />
                 </div>

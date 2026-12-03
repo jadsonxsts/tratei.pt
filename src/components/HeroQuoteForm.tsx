@@ -60,11 +60,9 @@ export function HeroQuoteForm({
   >("ESTA_SEMANA");
   const [budgetEur, setBudgetEur] = useState("");
 
-  // Passo 3 (auth inline se visitante)
-  const [authMode, setAuthMode] = useState<"register" | "login">("register");
+  // Passo 3 (sem cadastro/senha — apenas Nome e Email)
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,27 +118,6 @@ export function HeroQuoteForm({
     setSubmitting(true);
 
     try {
-      if (!user) {
-        const endpoint =
-          authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-        const payload =
-          authMode === "register"
-            ? { fullName, email, password, role: "CLIENT" }
-            : { email, password };
-
-        const authRes = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const authData = await authRes.json();
-        if (!authRes.ok) {
-          setError(authData.error ?? "Erro ao autenticar conta.");
-          return;
-        }
-        setUser(authData.user);
-      }
-
       const res = await fetch("/api/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -151,6 +128,12 @@ export function HeroQuoteForm({
           description,
           urgency,
           budgetEur: budgetEur ? Number(budgetEur) : null,
+          ...(!user
+            ? {
+                guestName: fullName,
+                guestEmail: email,
+              }
+            : {}),
         }),
       });
       const data = await res.json();
@@ -457,45 +440,28 @@ export function HeroQuoteForm({
             </div>
           ) : (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">
-                  Seus dados para receber propostas
+              <div>
+                <span className="text-xs font-bold text-slate-800 block">
+                  Onde devemos enviar o seu link e propostas?
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setAuthMode(authMode === "register" ? "login" : "register")
-                  }
-                  className="text-[11px] font-semibold text-[#0F4C5C] underline cursor-pointer"
-                >
-                  {authMode === "register" ? "Já tenho conta" : "Criar conta"}
-                </button>
+                <span className="text-[11px] text-slate-500">
+                  Não precisa criar conta nem senha.
+                </span>
               </div>
-              {authMode === "register" && (
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nome completo *"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"
-                />
-              )}
+              <input
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="O seu nome completo *"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+              />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email *"
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"
-              />
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Palavra-passe (mín. 8 caracteres) *"
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"
+                placeholder="O seu email *"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
               />
             </div>
           )}

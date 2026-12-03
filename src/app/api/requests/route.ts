@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { z } from "zod";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   checkAndSuspendExpiredProfessionals,
   detectBlockedContactInfo,
   moderateText,
 } from "@/lib/compliance";
-import { CountryCode, ProfessionalStatus } from "@prisma/client";
+import { CountryCode, ProfessionalStatus, UserRole } from "@prisma/client";
 
 const createRequestSchema = z.object({
   country: z.nativeEnum(CountryCode).default(CountryCode.PT),
@@ -29,6 +30,9 @@ const createRequestSchema = z.object({
   desiredDeadlineAt: z.string().optional().nullable(),
   budgetEur: z.number().nonnegative().max(100000).optional().nullable(),
   documentIds: z.array(z.string()).optional().default([]),
+  // Campos para solicitação direta sem cadastro (apenas Nome + Email)
+  guestName: z.string().trim().min(2, "Indique o seu nome.").optional(),
+  guestEmail: z.string().trim().email("Indique um email válido.").optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -164,13 +168,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser();
-    if (!user) {
-      return NextResponse.json(
-        { error: "Inicie sessão ou crie uma conta para publicar o seu pedido." },
-        { status: 401 }
-      );
-    }
+    const sessionUser = await getSessionUser();
 
     const body = await req.json();
     const parsed = createRequestSchema.safeParse(body);
@@ -186,6 +184,45 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
+
+    // Cliente não precisa de cadastro/senha: resolve utilizador pela sessão ou por Nome + Email
+    let clientUserId = sessionUser?.id;
+    let clientEmail = sessionUser?.email;
+
+    if (!clientUserId) {
+      if (!data.guestName || !data.guestEmail) {
+        return NextResponse.json(
+          {
+            error:
+              "Informe o seu nome e email para receber o link de acompanhamento e as propostas.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const normalizedEmail = data.guestEmail.toLowerCase();
+      let existingUser = await prisma.user.findUnique({
+        where: { email: normalizedEmail },
+      });
+
+      if (!existingUser) {
+        const randomPass = await hashPassword(
+          crypto.randomBytes(24).toString("hex")
+        );
+        existingUser = await prisma.user.create({
+          data: {
+            email: normalizedEmail,
+            fullName: data.guestName,
+            passwordHash: randomPass,
+            role: UserRole.CLIENT,
+          },
+        });
+      }
+
+      clientUserId = existingUser.id;
+      clientEmail = existingUser.email;
+    }
+
     const serviceItem = await prisma.serviceCatalogItem.findUnique({
       where: { id: data.serviceItemId },
     });
@@ -223,7 +260,7 @@ export async function POST(req: NextRequest) {
       const request = await tx.serviceRequest.create({
         data: {
           trackingCode,
-          clientUserId: user.id,
+          clientUserId: clientUserId!,
           serviceItemId: serviceItem.id,
           country: data.country,
           categoryGroup: serviceItem.categoryGroup,
@@ -248,7 +285,7 @@ export async function POST(req: NextRequest) {
         await tx.encryptedDocument.updateMany({
           where: {
             id: { in: data.documentIds },
-            ownerUserId: user.id,
+            ownerUserId: clientUserId!,
           },
           data: {
             serviceRequestId: request.id,
@@ -259,7 +296,7 @@ export async function POST(req: NextRequest) {
       return request;
     });
 
-    const trackingUrl = `/acompanhar?codigo=${encodeURIComponent(trackingCode)}&email=${encodeURIComponent(user.email)}`;
+    const trackingUrl = `/acompanhar?codigo=${encodeURIComponent(trackingCode)}&email=${encodeURIComponent(clientEmail!)}`;
 
     return NextResponse.json(
       {
