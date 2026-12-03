@@ -255,11 +255,13 @@ export async function POST(req: NextRequest) {
 
     const randomDigits = Math.floor(100000 + Math.random() * 900000);
     const trackingCode = `TR${randomDigits}`;
+    const trackingToken = crypto.randomBytes(16).toString("hex");
 
     const created = await prisma.$transaction(async (tx) => {
       const request = await tx.serviceRequest.create({
         data: {
           trackingCode,
+          trackingToken,
           clientUserId: clientUserId!,
           serviceItemId: serviceItem.id,
           country: data.country,
@@ -296,12 +298,13 @@ export async function POST(req: NextRequest) {
       return request;
     });
 
-    const trackingUrl = `/acompanhar?codigo=${encodeURIComponent(trackingCode)}&email=${encodeURIComponent(clientEmail!)}`;
+    const trackingUrl = `/acompanhar?codigo=${encodeURIComponent(trackingCode)}&token=${encodeURIComponent(trackingToken)}`;
 
     return NextResponse.json(
       {
         request: created,
         trackingCode,
+        trackingToken,
         trackingUrl,
         message:
           "Pedido de orçamento publicado com sucesso! Profissionais verificados nesta categoria poderão enviar propostas.",

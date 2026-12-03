@@ -1,18 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 
+function safeTokenEquals(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 /**
- * Endpoint público (protegido por par trackingCode + email do cliente)
- * para o cliente acompanhar o andamento da sua solicitação e ver propostas
- * através do link direto: /acompanhar?codigo=TR123456&email=cliente@exemplo.pt
+ * Endpoint público protegido por:
+ * 1) Link seguro: ?codigo=TR123456&token=<32-hex-chars> (recomendado, não expõe email)
+ * 2) Consulta manual: ?codigo=TR123456&email=cliente@exemplo.pt (exige ambos válidos)
+ * Nunca permite acesso apenas com o código TR.
  */
 export async function GET(req: NextRequest) {
   const codigo = req.nextUrl.searchParams.get("codigo")?.trim().toUpperCase();
+  const token = req.nextUrl.searchParams.get("token")?.trim();
   const email = req.nextUrl.searchParams.get("email")?.trim().toLowerCase();
 
-  if (!codigo || !email) {
+  if (!codigo || (!token && !email)) {
     return NextResponse.json(
-      { error: "Informe o código da solicitação e o email utilizado." },
+      {
+        error:
+          "Acesso negado: é obrigatório o código da solicitação acompanhado do token de segurança ou do email utilizado.",
+      },
       { status: 400 }
     );
   }
@@ -20,9 +33,6 @@ export async function GET(req: NextRequest) {
   const request = await prisma.serviceRequest.findFirst({
     where: {
       OR: [{ trackingCode: codigo }, { id: codigo }],
-      client: {
-        email: { equals: email, mode: "insensitive" },
-      },
     },
     include: {
       serviceItem: true,
@@ -62,15 +72,29 @@ export async function GET(req: NextRequest) {
 
   if (!request) {
     return NextResponse.json(
-      {
-        error:
-          "Não encontrámos nenhuma solicitação com este código e email. Verifique os dados informados.",
-      },
+      { error: "Solicitação não encontrada ou credenciais inválidas." },
       { status: 404 }
     );
   }
 
-  // Seleciona automaticamente a proposta recomendada (verificada com melhor custo-benefício)
+  // Validação obrigatória do segundo fator (token criptográfico OU email do titular)
+  let authorized = false;
+  if (token && request.trackingToken) {
+    authorized = safeTokenEquals(token, request.trackingToken);
+  } else if (email) {
+    authorized = request.client.email.toLowerCase() === email;
+  }
+
+  if (!authorized) {
+    return NextResponse.json(
+      {
+        error:
+          "Token de segurança ou email inválido para esta solicitação.",
+      },
+      { status: 403 }
+    );
+  }
+
   const recommendedProposal =
     request.proposals.find((p) => p.professionalProfile.verifiedBadge) ??
     request.proposals[0] ??
@@ -81,6 +105,7 @@ export async function GET(req: NextRequest) {
       id: request.id,
       trackingCode:
         request.trackingCode ?? `TR${request.id.slice(-6).toUpperCase()}`,
+      trackingToken: request.trackingToken ?? null,
       country: request.country,
       categoryGroup: request.categoryGroup,
       title: request.title,

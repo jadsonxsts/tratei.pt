@@ -23,6 +23,7 @@ import {
 interface RequestCard {
   id: string;
   trackingCode?: string | null;
+  trackingToken?: string | null;
   country: "PT" | "ES";
   categoryGroup: string;
   title: string;
@@ -109,8 +110,12 @@ export default function SolicitacoesPage() {
   function handleCopyTracking(req: RequestCard) {
     const code = req.trackingCode ?? req.id;
     const url =
-      activeTab === "mine" && userEmail
-        ? `${window.location.origin}/acompanhar?codigo=${encodeURIComponent(code)}&email=${encodeURIComponent(userEmail)}`
+      activeTab === "mine"
+        ? req.trackingToken
+          ? `${window.location.origin}/acompanhar?codigo=${encodeURIComponent(code)}&token=${encodeURIComponent(req.trackingToken)}`
+          : userEmail
+            ? `${window.location.origin}/acompanhar?codigo=${encodeURIComponent(code)}&email=${encodeURIComponent(userEmail)}`
+            : `${window.location.origin}/solicitacoes/${req.id}`
         : `${window.location.origin}/solicitacoes/${req.id}`;
     navigator.clipboard.writeText(url);
     setCopiedId(req.id);
@@ -299,8 +304,12 @@ export default function SolicitacoesPage() {
                   : "border-l-[#D96B43]";
 
             const trackingHref =
-              activeTab === "mine" && userEmail
-                ? `/acompanhar?codigo=${encodeURIComponent(code)}&email=${encodeURIComponent(userEmail)}`
+              activeTab === "mine"
+                ? req.trackingToken
+                  ? `/acompanhar?codigo=${encodeURIComponent(code)}&token=${encodeURIComponent(req.trackingToken)}`
+                  : userEmail
+                    ? `/acompanhar?codigo=${encodeURIComponent(code)}&email=${encodeURIComponent(userEmail)}`
+                    : `/solicitacoes/${req.id}`
                 : `/solicitacoes/${req.id}`;
 
             return (

@@ -48,6 +48,7 @@ interface TrackingProposal {
 interface TrackingRequest {
   id: string;
   trackingCode: string;
+  trackingToken: string | null;
   country: "PT" | "ES";
   categoryGroup: string;
   title: string;
@@ -75,12 +76,15 @@ function AcompanharContent() {
   const router = useRouter();
 
   const urlCodigo = searchParams.get("codigo") ?? "";
+  const urlToken = searchParams.get("token") ?? "";
   const urlEmail = searchParams.get("email") ?? "";
 
   const [codigoInput, setCodigoInput] = useState(urlCodigo);
   const [emailInput, setEmailInput] = useState(urlEmail);
 
-  const [loading, setLoading] = useState(Boolean(urlCodigo && urlEmail));
+  const [loading, setLoading] = useState(
+    Boolean(urlCodigo && (urlToken || urlEmail))
+  );
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState<TrackingRequest | null>(null);
   const [recommendedId, setRecommendedId] = useState<string | null>(null);
@@ -91,13 +95,19 @@ function AcompanharContent() {
   const [copied, setCopied] = useState(false);
   const [acceptNotice, setAcceptNotice] = useState<string | null>(null);
 
-  async function fetchTracking(codigo: string, email: string) {
+  async function fetchTracking(params: {
+    codigo: string;
+    token?: string;
+    email?: string;
+  }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(
-        `/api/tracking?codigo=${encodeURIComponent(codigo)}&email=${encodeURIComponent(email)}`
-      );
+      const qs = new URLSearchParams({ codigo: params.codigo });
+      if (params.token) qs.set("token", params.token);
+      else if (params.email) qs.set("email", params.email);
+
+      const res = await fetch(`/api/tracking?${qs.toString()}`);
       const data = await res.json();
       if (!res.ok) {
         setRequest(null);
@@ -114,10 +124,10 @@ function AcompanharContent() {
   }
 
   useEffect(() => {
-    if (urlCodigo && urlEmail) {
-      fetchTracking(urlCodigo, urlEmail);
+    if (urlCodigo && (urlToken || urlEmail)) {
+      fetchTracking({ codigo: urlCodigo, token: urlToken, email: urlEmail });
     }
-  }, [urlCodigo, urlEmail]);
+  }, [urlCodigo, urlToken, urlEmail]);
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -129,7 +139,9 @@ function AcompanharContent() {
 
   function handleCopyLink() {
     if (!request) return;
-    const url = `${window.location.origin}/acompanhar?codigo=${encodeURIComponent(request.trackingCode)}&email=${encodeURIComponent(request.clientEmail)}`;
+    const url = request.trackingToken
+      ? `${window.location.origin}/acompanhar?codigo=${encodeURIComponent(request.trackingCode)}&token=${encodeURIComponent(request.trackingToken)}`
+      : `${window.location.origin}/acompanhar?codigo=${encodeURIComponent(request.trackingCode)}&email=${encodeURIComponent(request.clientEmail)}`;
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

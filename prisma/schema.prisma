@@ -359,6 +359,7 @@ model ServiceCatalogItem {
 model ServiceRequest {
   id                String               @id @default(cuid())
   trackingCode      String?              @unique // Código amigável ex: TR482910
+  trackingToken     String?              // Token aleatório criptográfico para acesso seguro via link
   clientUserId      String
   serviceItemId     String
   country           CountryCode          @default(PT)
