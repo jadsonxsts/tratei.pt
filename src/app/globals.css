@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand-primary: #0f4c5c;
+  --color-brand-primary-dark: #0a3642;
+  --color-brand-emerald: #0e7c66;
+  --color-brand-terracotta: #d96b43;
+  --color-surface-canvas: #f8f7f4;
+  --color-surface-card: #ffffff;
+  --color-surface-border: #e6e4dd;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background-color: #f8f7f4;
+  color: #0f172a;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes tratei-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float {
+  animation: tratei-float 5s ease-in-out infinite;
+}

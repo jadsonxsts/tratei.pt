@@ -1,0 +1,509 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum UserRole {
+  CLIENT
+  PROFESSIONAL
+  ADMIN
+}
+
+enum CountryCode {
+  PT
+  ES
+}
+
+enum ServiceCategoryGroup {
+  A_FREE       // Livres: CV europeu, carta motivação, LinkedIn, formulários, aulas PT
+  B_LEGAL      // Regulados Jurídicos (OA / OSAE): autorização residência, reagrupamento, nacionalidade
+  C_ACCOUNTING // Regulados Contabilidade (OCC): abertura de atividade, IRS, contabilidade
+}
+
+enum ActivityType {
+  ENI       // Empresário em Nome Individual
+  SOCIEDADE // Sociedade (Unipessoal, Lda., etc.)
+}
+
+enum KycStatus {
+  NOT_STARTED
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum ProfessionalStatus {
+  DRAFT      // A preencher cadastro
+  PENDING    // Submetido, aguarda revisão manual do admin
+  APPROVED   // Aprovado e ativo (selo "Profissional verificado" quando aplicável)
+  SUSPENDED  // Suspenso (manualmente ou por expiração de cédula/seguro)
+  REJECTED   // Rejeitado pelo administrador
+}
+
+enum RegulatoryBody {
+  OA   // Ordem dos Advogados
+  OSAE // Ordem dos Solicitadores e dos Agentes de Execução
+  OCC  // Ordem dos Contabilistas Certificados
+}
+
+enum DocumentKind {
+  ACTIVITY_PROOF       // Comprovativo de início de atividade / certidão permanente
+  PORTFOLIO            // Portfólio (Categoria A)
+  PROFESSIONAL_LICENSE // Cédula profissional (OA, OSAE, OCC)
+  INSURANCE_POLICY     // Apólice / comprovativo de seguro de responsabilidade civil
+  CLIENT_ATTACHMENT    // Documento anexado por cliente num pedido (cifrado)
+  DELIVERY_FILE        // Ficheiro de entrega de serviço (cifrado)
+}
+
+enum LegalDocumentType {
+  PROVIDER_TERMS            // Termos para prestadores (intermediação, nome próprio)
+  NO_UNAUTHORIZED_PRACTICE  // Declaração de não prática de atos reservados
+  NO_UNLICENSED_ADVERTISING // Regra de não anunciar/prometer serviços regulados sem habilitação
+  ANTI_CIRCUMVENTION        // Proibição de partilha de contactos / levar negócio fora
+  PROVIDER_RGPD             // Responsabilidade de tratamento de dados (RGPD)
+  CLIENT_TERMS              // Termos para clientes
+  PRIVACY_POLICY            // Política de privacidade
+}
+
+enum RequestStatus {
+  OPEN
+  PROPOSAL_ACCEPTED
+  IN_PROGRESS
+  DELIVERED
+  COMPLETED
+  DISPUTED
+  CANCELLED
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum PaymentStatus {
+  PENDING
+  HELD_IN_ESCROW
+  RELEASED
+  REFUNDED
+  DISPUTED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_REFUND
+  RESOLVED_RELEASE
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  ACTION_TAKEN
+  DISMISSED
+}
+
+// ============================================================================
+// CORE: AUTH & UTILIZADORES
+// ============================================================================
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  fullName        String
+  role            UserRole  @default(CLIENT)
+  locale          String    @default("pt-PT")
+  emailVerifiedAt DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  emailVerificationTokens EmailVerificationToken[]
+  professionalProfile     ProfessionalProfile?
+  legalAcceptances        LegalAcceptance[]
+  uploadedDocuments       EncryptedDocument[]      @relation("DocumentOwner")
+  serviceRequests         ServiceRequest[]         @relation("ClientRequests")
+  sentMessages            Message[]
+  reviewsGiven            Review[]                 @relation("ReviewsGiven")
+  reportsSubmitted        ModerationReport[]       @relation("ReportsSubmitted")
+  adminReviews            ProfessionalReviewLog[]  @relation("AdminReviewer")
+  auditLogs               AuditLog[]
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ============================================================================
+// FASE 1: PROFISSIONAIS, VERIFICAÇÃO, REVALIDAÇÃO & RISCO LEGAL
+// ============================================================================
+
+model ProfessionalProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  // 1. Dados & Identidade
+  country        CountryCode  @default(PT)
+  nif            String       @unique
+  phone          String
+  addressLine    String
+  postalCode     String
+  city           String
+  kycProvider    String?      // ex: "stripe_identity" | "sumsub" | "sandbox_kyc"
+  kycExternalId  String?
+  kycStatus      KycStatus    @default(NOT_STARTED)
+  kycVerifiedAt  DateTime?
+
+  // 2. Tipo de Atividade (obrigatório para categorias reguladas B e C; opcional para Categoria A)
+  activityType   ActivityType?
+  companyName    String?      // Obrigatório se SOCIEDADE
+  caeCode        String?      // CAE compatível (ex: 69101, 69200, 74900)
+  vatRegime      String       @default("ISENTO_ART_53") // IVA_23 | ISENTO_ART_53
+
+  // Perfil público
+  headline       String?
+  bio            String?
+  portfolioUrl   String?
+
+  // 6. Aprovação & Estado
+  status            ProfessionalStatus @default(DRAFT)
+  verifiedBadge     Boolean            @default(false) // "Profissional verificado"
+  submittedAt       DateTime?
+  approvedAt        DateTime?
+  suspendedAt       DateTime?
+  suspensionReason  String?
+  rejectedReason    String?
+  nextRevalidationAt DateTime?         // Revalidação anual obrigatória
+
+  // Pagamentos (Stripe Connect / Mangopay - Fase 3)
+  stripeConnectAccountId String?
+  payoutsEnabled         Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user               User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryApprovals  ProfessionalCategoryApproval[]
+  documents          EncryptedDocument[]
+  reviewLogs         ProfessionalReviewLog[]
+  proposals          Proposal[]
+  reviewsReceived    Review[]                       @relation("ReviewsReceived")
+
+  @@index([status])
+  @@index([nextRevalidationAt])
+}
+
+model ProfessionalCategoryApproval {
+  id                    String               @id @default(cuid())
+  professionalProfileId String
+  categoryGroup         ServiceCategoryGroup
+
+  // Requisitos regulatórios (obrigatórios para B_LEGAL e C_ACCOUNTING)
+  regulatoryBody        RegulatoryBody?
+  licenseNumber         String?              // N.º Cédula OA / OSAE / OCC
+  licenseIssuedAt       DateTime?
+  licenseExpiresAt      DateTime?            // Data de validade/revalidação anual
+  registryCheckUrl      String?              // Link / referência do registo público consultado pelo admin
+  registryVerifiedAt    DateTime?
+  registryVerifiedById  String?
+
+  // Seguro de responsabilidade civil profissional (obrigatório para B e C)
+  insuranceInsurer      String?
+  insurancePolicyNumber String?
+  insuranceExpiresAt    DateTime?
+
+  // Estado por categoria
+  status                ProfessionalStatus   @default(PENDING)
+  notes                 String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  professionalProfile ProfessionalProfile @relation(fields: [professionalProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalProfileId, categoryGroup])
+  @@index([categoryGroup, status])
+  @@index([insuranceExpiresAt])
+  @@index([licenseExpiresAt])
+}
+
+model ProfessionalReviewLog {
+  id                    String             @id @default(cuid())
+  professionalProfileId String
+  adminUserId           String
+  previousStatus        ProfessionalStatus
+  newStatus             ProfessionalStatus
+  checklistJson         Json?              // Registo do checklist verificado pelo admin
+  reason                String?
+  createdAt             DateTime           @default(now())
+
+  professionalProfile ProfessionalProfile @relation(fields: [professionalProfileId], references: [id], onDelete: Cascade)
+  adminUser           User                @relation("AdminReviewer", fields: [adminUserId], references: [id])
+
+  @@index([professionalProfileId])
+}
+
+// ============================================================================
+// DOCUMENTOS CIFRADOS (AES-256-GCM)
+// ============================================================================
+
+model EncryptedDocument {
+  id                    String       @id @default(cuid())
+  ownerUserId           String
+  professionalProfileId String?
+  serviceRequestId      String?
+  kind                  DocumentKind
+  originalFileName      String
+  mimeType              String
+  sizeBytes             Int
+  storageKey            String       @unique
+  encryptionIv          String       // Hex IV (12 bytes GCM)
+  encryptionAuthTag     String       // Hex AuthTag (16 bytes GCM)
+  sha256Checksum        String
+  expiresAt             DateTime?
+  deletedAt             DateTime?    // Eliminação a pedido (RGPD)
+  createdAt             DateTime     @default(now())
+
+  ownerUser           User                 @relation("DocumentOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  professionalProfile ProfessionalProfile? @relation(fields: [professionalProfileId], references: [id], onDelete: Cascade)
+  serviceRequest      ServiceRequest?      @relation(fields: [serviceRequestId], references: [id], onDelete: SetNull)
+
+  @@index([ownerUserId])
+  @@index([professionalProfileId])
+}
+
+// ============================================================================
+// TERMOS LEGAIS VERSIONADOS & LOG IMUTÁVEL DE ACEITES
+// ============================================================================
+
+model LegalDocumentVersion {
+  id                 String            @id @default(cuid())
+  type               LegalDocumentType
+  version            String            // ex: "1.0.0-draft"
+  titlePt            String
+  contentPt          String            // Sempre marcado com [A VALIDAR POR ADVOGADO] no MVP
+  titleEn            String?
+  contentEn          String?
+  needsLawyerReview  Boolean           @default(true)
+  isActive           Boolean           @default(true)
+  publishedAt        DateTime          @default(now())
+  createdAt          DateTime          @default(now())
+
+  acceptances LegalAcceptance[]
+
+  @@unique([type, version])
+  @@index([type, isActive])
+}
+
+model LegalAcceptance {
+  id                     String   @id @default(cuid())
+  userId                 String
+  legalDocumentVersionId String
+  acceptedAt             DateTime @default(now())
+  ipAddress              String?
+  userAgent              String?
+  contentHash            String   // SHA-256 do texto aceite no momento
+
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  legalDocumentVersion LegalDocumentVersion @relation(fields: [legalDocumentVersionId], references: [id])
+
+  @@unique([userId, legalDocumentVersionId])
+  @@index([userId])
+}
+
+// ============================================================================
+// CATÁLOGO DE SERVIÇOS DO MVP (A, B, C)
+// ============================================================================
+
+model ServiceCatalogItem {
+  id              String               @id @default(cuid())
+  slug            String               @unique
+  categoryGroup   ServiceCategoryGroup
+  namePt          String
+  nameEn          String
+  descriptionPt   String
+  descriptionEn   String
+  commissionRate  Decimal              @db.Decimal(5, 4) // ex: 0.1200 (12%)
+  isActive        Boolean              @default(true)
+  sortOrder       Int                  @default(0)
+
+  requests ServiceRequest[]
+
+  @@index([categoryGroup, isActive])
+}
+
+// ============================================================================
+// FASES 2-4: PEDIDOS, PROPOSTAS, PAGAMENTOS, CHAT, MODERAÇÃO & AVALIAÇÕES
+// ============================================================================
+
+model ServiceRequest {
+  id                String               @id @default(cuid())
+  trackingCode      String?              @unique // Código amigável ex: TR482910
+  clientUserId      String
+  serviceItemId     String
+  country           CountryCode          @default(PT)
+  categoryGroup     ServiceCategoryGroup // Redundante intencionalmente para isolamento estrito A/B/C
+  title             String
+  description       String
+  urgency           String?              // ex: URGENTE | ESTA_SEMANA | ESTE_MES | FLEXIVEL
+  desiredDeadlineAt DateTime?
+  budgetCents       Int?                 // Opcional, em cêntimos EUR
+  status            RequestStatus        @default(OPEN)
+  moderationFlagged Boolean              @default(false)
+  moderationNotes   String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  client      User                @relation("ClientRequests", fields: [clientUserId], references: [id])
+  serviceItem ServiceCatalogItem  @relation(fields: [serviceItemId], references: [id])
+  documents   EncryptedDocument[]
+  proposals   Proposal[]
+  order       Order?
+  reports     ModerationReport[]
+
+  @@index([country, categoryGroup, status])
+  @@index([clientUserId])
+}
+
+model Proposal {
+  id                    String         @id @default(cuid())
+  serviceRequestId      String
+  professionalProfileId String
+  priceCents            Int            // Preço base em cêntimos EUR
+  vatRate               Decimal        @db.Decimal(5, 4) // 0.2300 ou 0.0000
+  totalWithVatCents     Int
+  deliveryDays          Int
+  scopeDescription      String         // O que está incluído
+  status                ProposalStatus @default(PENDING)
+  moderationFlagged     Boolean        @default(false)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  serviceRequest      ServiceRequest      @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
+  professionalProfile ProfessionalProfile @relation(fields: [professionalProfileId], references: [id])
+  order               Order?
+
+  @@unique([serviceRequestId, professionalProfileId])
+  @@index([serviceRequestId, status])
+}
+
+model Order {
+  id                    String        @id @default(cuid())
+  serviceRequestId      String        @unique
+  proposalId            String        @unique
+  amountCents           Int
+  vatCents              Int
+  platformFeeCents      Int
+  professionalNetCents  Int
+  paymentStatus         PaymentStatus @default(PENDING)
+  paymentProviderRef    String?       // Stripe PaymentIntent / Transfer Group
+  paidAt                DateTime?
+  deliveredAt           DateTime?
+  confirmedAt           DateTime?
+  contactsUnlockedAt    DateTime?     // Só preenchido após pagamento
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  serviceRequest ServiceRequest @relation(fields: [serviceRequestId], references: [id])
+  proposal       Proposal       @relation(fields: [proposalId], references: [id])
+  messages       Message[]
+  dispute        Dispute?
+  review         Review?
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  orderId         String
+  senderUserId    String
+  body            String
+  blockedContact  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  senderUser User  @relation(fields: [senderUserId], references: [id])
+
+  @@index([orderId, createdAt])
+}
+
+model Dispute {
+  id           String        @id @default(cuid())
+  orderId      String        @unique
+  openedById   String
+  reason       String
+  status       DisputeStatus @default(OPEN)
+  resolution   String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model ModerationReport {
+  id               String       @id @default(cuid())
+  reporterUserId   String
+  serviceRequestId String?
+  targetUserId     String?
+  reason           String
+  details          String?
+  status           ReportStatus @default(OPEN)
+  adminNotes       String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  reporterUser   User            @relation("ReportsSubmitted", fields: [reporterUserId], references: [id])
+  serviceRequest ServiceRequest? @relation(fields: [serviceRequestId], references: [id])
+}
+
+model Review {
+  id                    String   @id @default(cuid())
+  orderId               String   @unique
+  clientUserId          String
+  professionalProfileId String
+  rating                Int      // 1..5
+  comment               String?
+  createdAt             DateTime @default(now())
+
+  order               Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  clientUser          User                @relation("ReviewsGiven", fields: [clientUserId], references: [id])
+  professionalProfile ProfessionalProfile @relation("ReviewsReceived", fields: [professionalProfileId], references: [id])
+
+  @@index([professionalProfileId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
