@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
-  Briefcase,
   Calculator,
   CheckCircle2,
   Clock,
@@ -18,7 +17,25 @@ import {
   Sparkles,
   Upload,
   AlertCircle,
+  GraduationCap,
+  FileText,
+  Languages,
 } from "lucide-react";
+import {
+  SERVICE_AREAS,
+  getAreaById,
+  getAreaForItem,
+  groupCatalogByArea,
+  type ServiceAreaId,
+} from "@/lib/service-areas";
+
+const AREA_ICONS: Record<ServiceAreaId, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
+  juridico: Scale,
+  fiscal: Calculator,
+  academica: GraduationCap,
+  documentacao: FileText,
+  carreira: Languages,
+};
 
 type CountryCode = "PT" | "ES";
 type CategoryGroup = "A_FREE" | "B_LEGAL" | "C_ACCOUNTING";
@@ -68,12 +85,13 @@ function PedirOrcamentoWizard() {
   const initialCountry =
     searchParams.get("country") === "ES" ? "ES" : "PT";
   const initialSlug = searchParams.get("service") ?? "";
+  const initialArea = getAreaById(searchParams.get("area"))?.id ?? "ALL";
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [country, setCountry] = useState<CountryCode>(initialCountry);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeGroup, setActiveGroup] = useState<"ALL" | CategoryGroup>("ALL");
+  const [activeArea, setActiveArea] = useState<"ALL" | ServiceAreaId>(initialArea);
   const [selectedServiceId, setSelectedServiceId] = useState("");
 
   // Passo 2
@@ -121,9 +139,11 @@ function PedirOrcamentoWizard() {
 
   const selectedService = catalog.find((c) => c.id === selectedServiceId);
 
-  const filteredCatalog = catalog.filter((item) => {
+  const filteredCatalog = groupCatalogByArea(catalog)
+    .flatMap((g) => g.items)
+    .filter((item) => {
     const matchesGroup =
-      activeGroup === "ALL" || item.categoryGroup === activeGroup;
+      activeArea === "ALL" || getAreaForItem(item).id === activeArea;
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
@@ -376,18 +396,16 @@ function PedirOrcamentoWizard() {
             <div className="flex flex-wrap gap-2">
               {[
                 { key: "ALL", label: "Todos" },
-                { key: "A_FREE", label: "Cat. A · Livres" },
-                { key: "B_LEGAL", label: "Cat. B · Jurídicos" },
-                { key: "C_ACCOUNTING", label: "Cat. C · Contabilidade" },
+                ...SERVICE_AREAS.map((a) => ({ key: a.id, label: a.name })),
               ].map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() =>
-                    setActiveGroup(tab.key as "ALL" | CategoryGroup)
+                    setActiveArea(tab.key as "ALL" | ServiceAreaId)
                   }
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                    activeGroup === tab.key
+                    activeArea === tab.key
                       ? "bg-[#0F4C5C] text-white"
                       : "bg-[#F8F7F4] text-slate-600 hover:bg-slate-200/70"
                   }`}
@@ -401,26 +419,16 @@ function PedirOrcamentoWizard() {
             <div className="grid sm:grid-cols-2 gap-3">
               {filteredCatalog.map((item) => {
                 const selected = selectedServiceId === item.id;
-                const badge =
-                  item.categoryGroup === "A_FREE"
-                    ? {
-                        label: "Livre · Cat. A",
-                        cls: "bg-slate-100 text-slate-700",
-                        icon: <Briefcase className="w-4 h-4 text-[#0F4C5C]" />,
-                      }
-                    : item.categoryGroup === "B_LEGAL"
-                      ? {
-                          label: "Advogado / Solicitador · Cat. B",
-                          cls: "bg-[#0F4C5C]/10 text-[#0F4C5C]",
-                          icon: <Scale className="w-4 h-4 text-[#0F4C5C]" />,
-                        }
-                      : {
-                          label: "Contabilista · Cat. C",
-                          cls: "bg-[#0E7C66]/10 text-[#0E7C66]",
-                          icon: (
-                            <Calculator className="w-4 h-4 text-[#0E7C66]" />
-                          ),
-                        };
+                const area = getAreaForItem(item);
+                const AreaIcon = AREA_ICONS[area.id];
+                const badge = {
+                  label: area.regulated
+                    ? `${area.shortName} · ${area.categoryGroup === "B_LEGAL" ? "Advogado / Solicitador" : "Contabilista"}`
+                    : area.name,
+                  icon: (
+                    <AreaIcon className="w-4 h-4" style={{ color: area.accent }} />
+                  ),
+                };
 
                 return (
                   <button
@@ -435,7 +443,11 @@ function PedirOrcamentoWizard() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${badge.cls}`}
+                        className="px-2 py-0.5 rounded-md text-[11px] font-semibold"
+                        style={{
+                          color: area.accent,
+                          backgroundColor: `${area.accent}14`,
+                        }}
                       >
                         {badge.label}
                       </span>

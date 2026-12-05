@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { OrderChat } from "@/components/OrderChat";
 import { useParams, useRouter } from "next/navigation";
 import {
   calculatePriceWithVat,
@@ -70,6 +71,7 @@ interface RequestDetailResponse {
     canSubmitProposal: boolean;
     professionalVatRegime: "IVA_23" | "ISENTO_ART_53";
     myProposal: ProposalItem | null;
+    orderId: string | null;
   };
 }
 
@@ -346,6 +348,19 @@ export default function SolicitacaoDetalhePage() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* CHAT E ENTREGA (proposta aceite) */}
+      {viewer.orderId && (
+        <div className="bg-white rounded-3xl border border-[#E6E4DD] p-5 sm:p-7 space-y-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0E7C66]">
+              {viewer.isAdmin ? "Pedido contratado" : "Proposta aceite"}
+            </p>
+            <h2 className="text-xl font-bold text-slate-900">Conversa e entrega</h2>
+          </div>
+          <OrderChat orderId={viewer.orderId} readOnly={viewer.isAdmin} />
         </div>
       )}
 

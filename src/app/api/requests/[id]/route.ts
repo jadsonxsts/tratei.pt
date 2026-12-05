@@ -44,6 +44,7 @@ export async function GET(
         },
         orderBy: { createdAt: "desc" },
       },
+      order: { select: { id: true, proposalId: true } },
     },
   });
 
@@ -129,6 +130,12 @@ export async function GET(
       canSubmitProposal,
       professionalVatRegime,
       myProposal,
+      // Chat do pedido: visível ao profissional contratado, ao cliente e ao admin
+      orderId:
+        request.order &&
+        (isOwner || isAdmin || myProposal?.id === request.order.proposalId)
+          ? request.order.id
+          : null,
     },
   });
 }

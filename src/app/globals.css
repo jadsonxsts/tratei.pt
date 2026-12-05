@@ -35,3 +35,70 @@ h1, h2, h3, h4, .font-display {
 .animate-float {
   animation: tratei-float 5s ease-in-out infinite;
 }
+
+/* ---------------------------------------------------------------------------
+ * Animações dos mockups "Como funciona"
+ * ------------------------------------------------------------------------- */
+@keyframes tr-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tr-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes tr-slide-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes tr-draw {
+  from { stroke-dashoffset: 220; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes tr-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes tr-press {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.94); }
+}
+@keyframes tr-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+@keyframes tr-ring {
+  0% { transform: scale(0.8); opacity: 0.55; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes tr-cursor {
+  0% { opacity: 0; transform: translate(40px, 50px); }
+  30% { opacity: 1; }
+  70% { transform: translate(0, 0); }
+  80% { transform: translate(0, 0) scale(0.85); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+.tr-fade-up { animation: tr-fade-up 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tr-pop { animation: tr-pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tr-slide-in { animation: tr-slide-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tr-draw { stroke-dasharray: 220; animation: tr-draw 0.9s ease-out both; }
+.tr-fill { transform-origin: left; animation: tr-fill linear both; }
+.tr-press { animation: tr-press 0.35s ease-in-out both; }
+.tr-caret { animation: tr-blink 1s step-end infinite; }
+.tr-ring { animation: tr-ring 1.8s ease-out infinite; }
+.tr-cursor { animation: tr-cursor 1.2s ease-out both; }
+
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(15, 76, 92, 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-fade-up, .tr-pop, .tr-slide-in, .tr-draw, .tr-press, .tr-ring,
+  .tr-cursor, .animate-float, .animate-pulse {
+    animation: none !important;
+  }
+  .tr-fill { animation: none !important; transform: scaleX(1); }
+}

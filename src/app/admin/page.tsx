@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StatusBadge, VerifiedBadge } from "@/components/StatusBadge";
 import { formatDatePT } from "@/lib/format";
-import { Shield, RefreshCw, ArrowRight } from "lucide-react";
+import { Shield, RefreshCw, ArrowRight, Users, Inbox, Banknote } from "lucide-react";
 import type { ProfessionalStatus } from "@prisma/client";
+import { AdminRequestsPanel } from "@/components/AdminRequestsPanel";
+import { AdminPayoutsPanel } from "@/components/AdminPayoutsPanel";
 
 interface AdminProfessionalRow {
   id: string;
@@ -36,6 +38,9 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [revalidating, setRevalidating] = useState(false);
   const [cronResult, setCronResult] = useState<string | null>(null);
+  const [view, setView] = useState<"profissionais" | "solicitacoes" | "repasses">(
+    "profissionais"
+  );
 
   async function load(statusFilter: string) {
     setLoading(true);
@@ -80,14 +85,22 @@ export default function AdminDashboardPage() {
             <Shield className="w-4 h-4" /> Painel de Administração · Tratei.pt
           </p>
           <h1 className="text-3xl font-bold text-slate-900 mt-1">
-            Verificação Manual de Profissionais
+            {view === "profissionais"
+              ? "Verificação Manual de Profissionais"
+              : view === "solicitacoes"
+                ? "Solicitações de Clientes"
+                : "Repasses aos Profissionais"}
           </h1>
           <p className="text-sm text-slate-600">
-            Valide cédulas na OA/OSAE/OCC, apólices de seguro e aprove ou
-            suspenda contas.
+            {view === "profissionais"
+              ? "Valide cédulas na OA/OSAE/OCC, apólices de seguro e aprove ou suspenda contas."
+              : view === "solicitacoes"
+                ? "Acompanhe todos os pedidos e veja cada um exatamente como o cliente o vê."
+                : "Pagamentos recebidos via EuPago, retenção de 15 dias após a confirmação e registo das transferências."}
           </p>
         </div>
 
+        {view === "profissionais" && (
         <button
           onClick={handleRunRevalidation}
           disabled={revalidating}
@@ -98,7 +111,38 @@ export default function AdminDashboardPage() {
           />
           Verificar expirações (Revalidação anual)
         </button>
+        )}
       </div>
+
+      {/* Separadores do painel */}
+      <div className="inline-flex p-1 rounded-2xl bg-white border border-[#E6E4DD]">
+        {[
+          { key: "profissionais", label: "Profissionais", icon: Users },
+          { key: "solicitacoes", label: "Solicitações", icon: Inbox },
+          { key: "repasses", label: "Repasses", icon: Banknote },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setView(tab.key as typeof view)}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+              view === tab.key
+                ? "bg-[#0F4C5C] text-white"
+                : "text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <tab.icon className="w-4 h-4" />
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "solicitacoes" ? (
+        <AdminRequestsPanel />
+      ) : view === "repasses" ? (
+        <AdminPayoutsPanel />
+      ) : (
+      <>
 
       {cronResult && (
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900">
@@ -209,6 +253,8 @@ export default function AdminDashboardPage() {
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

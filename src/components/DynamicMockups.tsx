@@ -6,14 +6,7 @@ import {
   Award,
   CheckCircle2,
   ChevronDown,
-  Download,
-  FileText,
-  Lock,
-  MessageSquareLock,
-  Share2,
-  ShieldCheck,
   Sparkles,
-  Star,
 } from "lucide-react";
 
 const SCENARIOS = [
@@ -21,7 +14,7 @@ const SCENARIOS = [
     id: "migracao",
     label: "🇵🇹 Assessoria em Migração",
     country: "🇵🇹 Portugal",
-    category: "Cat. B · Regulada",
+    category: "Jurídico · Regulado",
     code: "TR482910",
     client: "Mariana Costa",
     service: "Assessoria em Migração",
@@ -58,10 +51,50 @@ const SCENARIOS = [
     ],
   },
   {
+    id: "academica",
+    label: "🎓 Assessoria Académica",
+    country: "🇵🇹 Portugal",
+    category: "Assessoria Académica",
+    code: "TR318274",
+    client: "Lucas Pereira",
+    service: "Reconhecimento de Diplomas",
+    summary:
+      "Licenciei-me no Brasil e preciso de reconhecer o diploma em Portugal para me candidatar a um mestrado.",
+    proposals: [
+      {
+        name: "Ana Ribeiro",
+        badge: "Mentora verificada",
+        rating: "4.9 (61)",
+        price: "120 €",
+        iva: "Isento Art.º 53.º",
+        eta: "Entrega em 4 dias",
+        recommended: true,
+      },
+      {
+        name: "João Matos",
+        badge: "Doutorado · Verificado",
+        rating: "4.8 (27)",
+        price: "140 €",
+        iva: "IVA 23% incl.",
+        eta: "Entrega em 3 dias",
+        recommended: false,
+      },
+      {
+        name: "Marta Sousa",
+        badge: "Mentora verificada",
+        rating: "5.0 (12)",
+        price: "110 €",
+        iva: "Isento Art.º 53.º",
+        eta: "Entrega em 6 dias",
+        recommended: false,
+      },
+    ],
+  },
+  {
     id: "fiscal",
     label: "🇪🇸 Abrir Atividade / Fiscal",
     country: "🇪🇸 Espanha",
-    category: "Cat. C · Regulada",
+    category: "Fiscal · Regulado",
     code: "TR719304",
     client: "Rafael Oliveira",
     service: "Abrir Atividade",
@@ -101,7 +134,7 @@ const SCENARIOS = [
     id: "docs",
     label: "🇵🇹 Documentações & Agendamento",
     country: "🇵🇹 Portugal",
-    category: "Cat. A · Livre",
+    category: "Documentação",
     code: "TR603182",
     client: "Beatriz Almeida",
     service: "Pesquisa Genealógica e Emissão",
@@ -110,7 +143,7 @@ const SCENARIOS = [
     proposals: [
       {
         name: "Pedro Rocha",
-        badge: "Verificado · Cat. A",
+        badge: "Especialista verificado",
         rating: "4.9 (44)",
         price: "95 €",
         iva: "Isento Art.º 53.º",
@@ -119,7 +152,7 @@ const SCENARIOS = [
       },
       {
         name: "Helena Vieira",
-        badge: "Verificada · Cat. A",
+        badge: "Especialista verificada",
         rating: "4.8 (17)",
         price: "110 €",
         iva: "IVA 23% incl.",
@@ -140,6 +173,10 @@ const FAQ_ITEMS = [
     a: "Nenhum profissional de Categoria B (jurídica) ou Categoria C (contabilidade) pode ver pedidos ou enviar propostas sem antes concluir verificação de identidade (KYC), enviar a cédula da OA/OSAE ou inscrição na OCC, apólice de seguro de responsabilidade civil e passar por validação manual no registo público da respetiva Ordem.",
   },
   {
+    q: "A Assessoria Académica escreve o meu trabalho ou tese?",
+    a: "Não. Os mentores ajudam com candidaturas, reconhecimento de diplomas, metodologia, revisão linguística e formatação, mas a autoria do trabalho é sempre do estudante. Propostas que ofereçam redação de trabalhos avaliativos em nome do estudante são bloqueadas pela moderação.",
+  },
+  {
     q: "Posso pedir serviços tanto para Portugal quanto para Espanha?",
     a: "Sim! No formulário de pedido de orçamento pode selecionar 🇵🇹 Portugal ou 🇪🇸 Espanha. Todos os valores são apresentados em euros (€) com indicação clara de IVA.",
   },
@@ -148,254 +185,6 @@ const FAQ_ITEMS = [
     a: "Sim. Todos os documentos enviados são cifrados no servidor (AES-256-GCM), ficam acessíveis apenas ao profissional contratado e podem ser eliminados a qualquer momento a seu pedido, em conformidade com o RGPD.",
   },
 ];
-
-/**
- * Secção 1: 6 Passos com Mini-Mockups UI Embutidos + Banner Full-Width de Pagamento Protegido (Passo 7)
- * Inspirado na estrutura visual "Transparência do Início ao Fim" do UniFreela, com paleta Tratei.pt.
- */
-export function ProcessShowcaseMockups() {
-  return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 space-y-10">
-      <div className="text-center max-w-2xl mx-auto space-y-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C5C]/10 text-[#0F4C5C] text-xs font-bold">
-          <Sparkles className="w-3.5 h-3.5 text-[#D96B43]" />
-          Transparência do Início ao Fim
-        </span>
-        <h2 className="text-3xl sm:text-4xl font-bold text-slate-900">
-          Como funciona na prática,{" "}
-          <span className="text-[#0E7C66]">passo a passo</span>
-        </h2>
-        <p className="text-sm sm:text-base text-slate-600">
-          Veja exatamente como o seu pedido chega a profissionais verificados e
-          como o seu pagamento permanece protegido.
-        </p>
-      </div>
-
-      {/* Grid 3x2 de Mini-Mockups UI */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {/* Passo 1 */}
-        <div className="bg-white rounded-3xl border border-[#E6E4DD] p-6 flex flex-col justify-between gap-5 hover:shadow-md transition-shadow">
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold text-[#D96B43]">PASSO 1</span>
-            <h3 className="text-lg font-bold text-slate-900">Você solicita</h3>
-            <p className="text-xs text-slate-600">
-              Escolhe Portugal ou Espanha, seleciona o serviço e descreve o seu
-              caso em 2 minutos.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-[#F8F7F4] border border-[#E6E4DD] p-4 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-500">País</span>
-              <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E4DD] font-bold text-slate-800">
-                🇵🇹 Portugal
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-500">Serviço</span>
-              <span className="font-bold text-[#0F4C5C]">Nacionalidade</span>
-            </div>
-            <div className="h-8 rounded-xl bg-[#0F4C5C] text-white font-semibold flex items-center justify-center">
-              Publicar Pedido Grátis
-            </div>
-          </div>
-        </div>
-
-        {/* Passo 2 */}
-        <div className="bg-white rounded-3xl border border-[#E6E4DD] p-6 flex flex-col justify-between gap-5 hover:shadow-md transition-shadow">
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold text-[#0F4C5C]">PASSO 2</span>
-            <h3 className="text-lg font-bold text-slate-900">
-              Distribuímos com critério
-            </h3>
-            <p className="text-xs text-slate-600">
-              Apenas profissionais aprovados naquela categoria (A, B ou C)
-              recebem o pedido.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-[#F8F7F4] border border-[#E6E4DD] p-4 flex items-center justify-center relative h-32">
-            <div className="flex items-center gap-3">
-              <div className="space-y-2">
-                <span className="block px-2.5 py-1 rounded-lg bg-white border border-[#0F4C5C]/25 text-[11px] font-bold text-[#0F4C5C]">
-                  OA
-                </span>
-                <span className="block px-2.5 py-1 rounded-lg bg-white border border-[#0E7C66]/25 text-[11px] font-bold text-[#0E7C66]">
-                  OCC
-                </span>
-              </div>
-              <div className="h-12 w-12 rounded-2xl bg-[#0F4C5C] text-white flex items-center justify-center shadow-sm animate-pulse">
-                <Share2 className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <span className="block px-2.5 py-1 rounded-lg bg-white border border-[#0F4C5C]/25 text-[11px] font-bold text-[#0F4C5C]">
-                  OSAE
-                </span>
-                <span className="block px-2.5 py-1 rounded-lg bg-white border border-[#D96B43]/30 text-[11px] font-bold text-[#D96B43]">
-                  Cat. A
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Passo 3 */}
-        <div className="bg-white rounded-3xl border border-[#E6E4DD] p-6 flex flex-col justify-between gap-5 hover:shadow-md transition-shadow">
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold text-[#0E7C66]">PASSO 3</span>
-            <h3 className="text-lg font-bold text-slate-900">
-              Propostas no seu link
-            </h3>
-            <p className="text-xs text-slate-600">
-              Acompanha tudo em tempo real pelo seu link único{" "}
-              <code className="text-[11px]">TR######</code>.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-[#0E7C66] flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#0E7C66] animate-pulse" />
-                Nova proposta recebida
-              </span>
-              <span className="text-[10px] text-slate-500">agora</span>
-            </div>
-            <p className="text-slate-700 leading-relaxed">
-              &ldquo;Inclui análise documental completa e preparação do pedido
-              com acompanhamento digital.&rdquo;
-            </p>
-          </div>
-        </div>
-
-        {/* Passo 4 */}
-        <div className="bg-white rounded-3xl border border-[#E6E4DD] p-6 flex flex-col justify-between gap-5 hover:shadow-md transition-shadow">
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold text-[#D96B43]">PASSO 4</span>
-            <h3 className="text-lg font-bold text-slate-900">
-              Compara e escolhe
-            </h3>
-            <p className="text-xs text-slate-600">
-              Avalia preço total em EUR (com IVA), prazo e selo &ldquo;Profissional
-              verificado&rdquo;.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-[#F8F7F4] border border-[#E6E4DD] p-4 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="h-8 w-8 rounded-full bg-[#0F4C5C] text-white font-bold flex items-center justify-center text-[11px]">
-                  IS
-                </span>
-                <div>
-                  <p className="font-bold text-slate-900">Dra. Inês S.</p>
-                  <p className="text-[10px] text-amber-600 flex items-center gap-0.5">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                    4.9 (38) · OA
-                  </p>
-                </div>
-              </div>
-              <span className="font-bold text-[#0F4C5C] text-sm">240 €</span>
-            </div>
-            <div className="h-8 rounded-xl bg-[#0E7C66] text-white font-semibold flex items-center justify-center">
-              Aceitar Proposta
-            </div>
-          </div>
-        </div>
-
-        {/* Passo 5 */}
-        <div className="bg-white rounded-3xl border border-[#E6E4DD] p-6 flex flex-col justify-between gap-5 hover:shadow-md transition-shadow">
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold text-[#0F4C5C]">PASSO 5</span>
-            <h3 className="text-lg font-bold text-slate-900">
-              Chat interno protegido
-            </h3>
-            <p className="text-xs text-slate-600">
-              Sem partilha de contactos antes do pagamento. Depois de pago,
-              comunicação direta liberada.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-[#F8F7F4] border border-[#E6E4DD] p-4 flex flex-col items-center justify-center gap-2 text-xs h-32">
-            <div className="flex items-center gap-3">
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E4DD] font-bold text-slate-700">
-                Cliente
-              </span>
-              <MessageSquareLock className="w-5 h-5 text-[#0E7C66] animate-pulse" />
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E4DD] font-bold text-slate-700">
-                Profissional
-              </span>
-            </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#0E7C66] font-semibold text-[11px]">
-              Contactos liberados após pagamento
-            </span>
-          </div>
-        </div>
-
-        {/* Passo 6 */}
-        <div className="bg-white rounded-3xl border border-[#E6E4DD] p-6 flex flex-col justify-between gap-5 hover:shadow-md transition-shadow">
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold text-[#0E7C66]">PASSO 6</span>
-            <h3 className="text-lg font-bold text-slate-900">
-              Entrega cifrada &amp; avaliação
-            </h3>
-            <p className="text-xs text-slate-600">
-              Recebe os documentos cifrados, confirma a entrega e avalia o
-              profissional.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-[#F8F7F4] border border-[#E6E4DD] p-4 space-y-2.5 text-xs">
-            <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#0F4C5C] shrink-0" />
-              <div className="truncate">
-                <p className="font-bold text-slate-900 truncate">
-                  Dossie_Final_Verificado.pdf
-                </p>
-                <p className="text-[10px] text-slate-500">
-                  2.4 MB · Cifrado AES-256
-                </p>
-              </div>
-            </div>
-            <div className="h-8 rounded-xl bg-white border border-[#0F4C5C]/25 text-[#0F4C5C] font-semibold flex items-center justify-center gap-1.5">
-              <Download className="w-3.5 h-3.5" />
-              Descarregar &amp; Confirmar
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* PASSO 7 FULL-WIDTH BANNER: PAGAMENTO SEGURO / ESCROW */}
-      <div className="rounded-3xl border-2 border-[#0E7C66]/25 bg-gradient-to-r from-emerald-50/90 via-white to-[#F8F7F4] p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-xs">
-        <div className="flex items-start gap-4 max-w-2xl">
-          <div className="h-12 w-12 rounded-2xl bg-[#0E7C66] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <Lock className="w-6 h-6 animate-pulse" />
-          </div>
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0E7C66]">
-                Passo 7 · Pagamento Seguro
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0E7C66] text-white">
-                Retenção Ativa (Escrow)
-              </span>
-            </div>
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900">
-              O seu pagamento só é libertado quando confirmar a entrega
-            </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Os pagamentos são processados por parceiro licenciado (Stripe
-              Connect / Mangopay). A plataforma nunca guarda o dinheiro
-              diretamente e oferece mediação em caso de disputa.
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-[#0E7C66]/25 px-6 py-5 text-center space-y-1 shadow-xs shrink-0 min-w-[200px]">
-          <ShieldCheck className="w-8 h-8 text-[#0E7C66] mx-auto" />
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Garantia Tratei
-          </p>
-          <p className="text-lg font-bold text-[#0F4C5C]">100% Protegido</p>
-          <p className="text-[11px] text-slate-500">EUR (€) · IVA indicado</p>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /**
  * Secção 2: Mockup Dinâmico Interativo "Do Pedido às Propostas ao Vivo"
@@ -447,7 +236,7 @@ export function InteractiveLiveMockup() {
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F7F4] border border-[#E6E4DD] text-xs font-bold text-slate-700">
               1. Você solicita
             </span>
-            <div className="rounded-3xl border border-[#E6E4DD] bg-[#F8F7F4] p-6 space-y-4 shadow-xs">
+            <div key={current.id} className="tr-fade-up rounded-3xl border border-[#E6E4DD] bg-[#F8F7F4] p-6 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-1 rounded-lg bg-white border border-[#E6E4DD] text-xs font-bold text-slate-800">
                   {current.country}
@@ -518,11 +307,12 @@ export function InteractiveLiveMockup() {
               </div>
 
               {/* Lista de Propostas Dinâmicas */}
-              <div className="p-4 space-y-2.5 bg-[#F8F7F4]">
-                {current.proposals.map((prop) => (
+              <div key={current.id} className="p-4 space-y-2.5 bg-[#F8F7F4]">
+                {current.proposals.map((prop, i) => (
                   <div
                     key={prop.name}
-                    className={`rounded-2xl p-3.5 bg-white border transition-all ${
+                    style={{ animationDelay: `${150 + i * 220}ms` }}
+                    className={`tr-slide-in rounded-2xl p-3.5 bg-white border transition-all ${
                       prop.recommended
                         ? "border-amber-300 ring-1 ring-amber-200/70 shadow-xs"
                         : "border-[#E6E4DD]"

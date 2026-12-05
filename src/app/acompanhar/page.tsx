@@ -9,6 +9,8 @@ import {
   formatDateTimePT,
 } from "@/lib/format";
 import { VerifiedBadge } from "@/components/StatusBadge";
+import { OrderChat } from "@/components/OrderChat";
+import { PaymentPanel } from "@/components/PaymentPanel";
 import {
   Award,
   BookOpen,
@@ -24,6 +26,9 @@ import {
   AlertCircle,
   Copy,
   Check,
+  Eye,
+  MessageSquare,
+  Loader2,
 } from "lucide-react";
 
 interface TrackingProposal {
@@ -69,15 +74,39 @@ interface TrackingRequest {
     createdAt: string;
   }>;
   proposals: TrackingProposal[];
+  order: {
+    id: string;
+    proposalId?: string;
+    paymentStatus: string;
+    deliveredAt: string | null;
+    confirmedAt: string | null;
+  } | null;
 }
+
+const STATUS_LABELS: Record<string, string> = {
+  OPEN: "A AGUARDAR ESCOLHA",
+  PROPOSAL_ACCEPTED: "PROPOSTA ACEITE",
+  IN_PROGRESS: "EM CURSO",
+  DELIVERED: "ENTREGUE · CONFIRME",
+  COMPLETED: "CONCLUÍDO",
+  DISPUTED: "EM DISPUTA",
+  CANCELLED: "CANCELADO",
+};
 
 function AcompanharContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const urlCodigo = searchParams.get("codigo") ?? "";
-  const urlToken = searchParams.get("token") ?? "";
+  // Ao voltar da página de cartão da EuPago o link não traz o token: recupera-o da sessão
+  const urlToken =
+    searchParams.get("token") ??
+    (typeof window !== "undefined" && searchParams.get("codigo")
+      ? sessionStorage.getItem(`tratei_track_${searchParams.get("codigo")}`) ?? ""
+      : "");
+  const paymentReturn = searchParams.get("pagamento");
   const urlEmail = searchParams.get("email") ?? "";
+  const isAdminPreview = searchParams.get("preview") === "admin";
 
   const [codigoInput, setCodigoInput] = useState(urlCodigo);
   const [emailInput, setEmailInput] = useState(urlEmail);
@@ -90,8 +119,9 @@ function AcompanharContent() {
   const [recommendedId, setRecommendedId] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "propostas" | "detalhes" | "andamento"
+    "propostas" | "detalhes" | "andamento" | "conversa"
   >("propostas");
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [acceptNotice, setAcceptNotice] = useState<string | null>(null);
 
@@ -116,6 +146,7 @@ function AcompanharContent() {
       }
       setRequest(data.request);
       setRecommendedId(data.recommendedProposalId ?? null);
+      if (data.request?.order) setActiveTab("conversa");
     } catch {
       setError("Erro de rede ao consultar o andamento.");
     } finally {
@@ -135,6 +166,35 @@ function AcompanharContent() {
     router.push(
       `/acompanhar?codigo=${encodeURIComponent(codigoInput.trim())}&email=${encodeURIComponent(emailInput.trim())}`
     );
+  }
+
+  async function handleAccept(proposalId: string) {
+    if (!request) return;
+    if (isAdminPreview) {
+      setAcceptNotice("Modo administrador: só o cliente pode aceitar propostas.");
+      return;
+    }
+    setAcceptingId(proposalId);
+    setAcceptNotice(null);
+    try {
+      // O token vem do link; se o cliente entrou por email, a API devolve-o.
+      const tok = urlToken || request.trackingToken;
+      const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
+      const res = await fetch(`/api/requests/${request.id}/accept${qs}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proposalId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAcceptNotice(data.error ?? "Não foi possível aceitar a proposta.");
+        return;
+      }
+      await fetchTracking({ codigo: urlCodigo, token: urlToken, email: urlEmail });
+      setActiveTab("conversa");
+    } finally {
+      setAcceptingId(null);
+    }
   }
 
   function handleCopyLink() {
@@ -228,6 +288,7 @@ function AcompanharContent() {
     );
   }
 
+  const canAccept = request.status === "OPEN" && !request.order && !isAdminPreview;
   const recommended =
     request.proposals.find((p) => p.id === recommendedId) ??
     request.proposals[0] ??
@@ -254,13 +315,59 @@ function AcompanharContent() {
     },
     {
       label: "Entrega Confirmada",
-      done: request.status === "COMPLETED" || request.status === "DELIVERED",
+      done: request.status === "COMPLETED",
       sub: "Avaliação e conclusão do serviço",
     },
   ];
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {isAdminPreview && (
+        <div className="sticky top-[88px] z-30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 shadow-sm">
+          <p className="text-sm text-amber-900 flex items-center gap-2">
+            <Eye className="w-4 h-4 shrink-0" />
+            <span>
+              <strong>Modo administrador:</strong> está a ver esta solicitação
+              como <strong>{request.clientName}</strong> a vê. Só leitura: aceitar
+              e pagar ficam reservados ao cliente. Para testar como cliente, copie
+              o link e abra-o numa janela anónima.
+            </span>
+          </p>
+          <div className="flex gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 cursor-pointer"
+          >
+            {copied ? "Link copiado" : "Copiar link do cliente"}
+          </button>
+          <Link
+            href="/admin"
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-center shrink-0"
+          >
+            Voltar ao painel
+          </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Aviso visível onde quer que o utilizador esteja na página */}
+      {acceptNotice && (
+        <div
+          role="alert"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,520px)] p-3.5 rounded-2xl bg-slate-900 text-white text-sm shadow-xl flex items-start gap-2.5"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+          <span className="flex-1">{acceptNotice}</span>
+          <button
+            type="button"
+            onClick={() => setAcceptNotice(null)}
+            className="text-white/60 hover:text-white text-xs cursor-pointer"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
       {/* TOPO ESTILO PAINEL DO CLIENTE (PRINT 3) */}
       <div className="bg-white rounded-3xl border border-[#E6E4DD] shadow-xs overflow-hidden">
         <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100">
@@ -300,13 +407,29 @@ function AcompanharContent() {
               )}
             </button>
             <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#0F4C5C]/10 text-[#0F4C5C]">
-              {request.status === "OPEN" ? "A AGUARDAR ESCOLHA" : request.status}
+              {STATUS_LABELS[request.status] ?? request.status}
             </span>
           </div>
         </div>
 
         {/* ABAS: Propostas | Detalhes | Andamento */}
-        <div className="grid grid-cols-3 border-b border-slate-100 text-sm font-semibold">
+        <div
+          className={`grid ${request.order ? "grid-cols-4" : "grid-cols-3"} border-b border-slate-100 text-sm font-semibold`}
+        >
+          {request.order && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("conversa")}
+              className={`py-3.5 flex items-center justify-center gap-2 border-b-2 transition-colors cursor-pointer ${
+                activeTab === "conversa"
+                  ? "border-[#0F4C5C] text-[#0F4C5C] bg-[#0F4C5C]/[0.02]"
+                  : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span>Conversa</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab("propostas")}
@@ -352,14 +475,28 @@ function AcompanharContent() {
 
         {/* CONTEÚDO DAS ABAS */}
         <div className="p-6 space-y-6">
-          {acceptNotice && (
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex items-start gap-2.5">
-              <ShieldCheck className="w-5 h-5 text-[#0E7C66] shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold">Fluxo de Pagamento Protegido (Escrow)</p>
-                <p className="text-xs mt-0.5">{acceptNotice}</p>
-              </div>
+          {activeTab === "conversa" && request.order && paymentReturn === "falhou" && request.order.paymentStatus === "PENDING" && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800">
+              O pagamento com cartão não foi concluído. Pode tentar novamente ou escolher MB WAY / Multibanco.
             </div>
+          )}
+
+          {activeTab === "conversa" && request.order && (
+            <PaymentPanel
+              orderId={request.order.id}
+              token={urlToken || request.trackingToken}
+              trackingCode={request.trackingCode}
+              readOnly={isAdminPreview}
+              onPaid={() => fetchTracking({ codigo: urlCodigo, token: urlToken, email: urlEmail })}
+            />
+          )}
+
+          {activeTab === "conversa" && request.order && (
+            <OrderChat
+              orderId={request.order.id}
+              token={urlToken || request.trackingToken}
+              readOnly={isAdminPreview}
+            />
           )}
 
           {activeTab === "propostas" && (
@@ -452,15 +589,20 @@ function AcompanharContent() {
 
                         <button
                           type="button"
-                          onClick={() =>
-                            setAcceptNotice(
-                              `Proposta de ${recommended.professionalProfile.user.fullName} (${formatCurrencyEUR(recommended.totalWithVatCents)}) selecionada! O checkout Stripe Connect / Mangopay com retenção em escrow será ligado na Fase 3.`
-                            )
-                          }
-                          className="w-full py-3 rounded-xl font-bold text-sm text-white bg-[#D96B43] hover:bg-[#C35A34] shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          onClick={() => handleAccept(recommended.id)}
+                          disabled={!canAccept || acceptingId !== null}
+                          className="w-full py-3 rounded-xl font-bold text-sm text-white bg-[#D96B43] hover:bg-[#C35A34] shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         >
-                          <CheckCircle2 className="w-4 h-4" />
-                          Aceitar Recomendado
+                          {acceptingId === recommended.id ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-4 h-4" />
+                          )}
+                          {recommended.status === "ACCEPTED"
+                            ? "Proposta aceite"
+                            : isAdminPreview
+                              ? "Só o cliente pode aceitar"
+                              : "Aceitar Recomendado"}
                         </button>
                       </div>
                     </div>
@@ -537,14 +679,19 @@ function AcompanharContent() {
                               </span>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setAcceptNotice(
-                                    `Proposta de ${prop.professionalProfile.user.fullName} (${formatCurrencyEUR(prop.totalWithVatCents)}) selecionada! O pagamento fica retido até à confirmação da entrega (Fase 3).`
-                                  )
-                                }
-                                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F4C5C] hover:bg-[#0A3642] cursor-pointer"
+                                onClick={() => handleAccept(prop.id)}
+                                disabled={!canAccept || acceptingId !== null}
+                                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F4C5C] hover:bg-[#0A3642] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                               >
-                                Aceitar esta proposta
+                                {prop.status === "ACCEPTED"
+                                  ? "✓ Aceite"
+                                  : isAdminPreview && prop.status === "PENDING"
+                                    ? "Só o cliente pode aceitar"
+                                  : prop.status === "REJECTED"
+                                    ? "Não selecionada"
+                                    : acceptingId === prop.id
+                                      ? "A aceitar..."
+                                      : "Aceitar esta proposta"}
                               </button>
                             </div>
                           </div>

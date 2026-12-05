@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { encryptAndStoreFile } from "@/lib/crypto-storage";
+import { encryptAndStoreFile, MAX_UPLOAD_BYTES } from "@/lib/crypto-storage";
 import { DocumentKind } from "@prisma/client";
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -11,7 +11,7 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/webp",
 ]);
 
-const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+const MAX_SIZE_BYTES = MAX_UPLOAD_BYTES; // 4 MB (limite do Vercel por envio)
 
 export async function POST(req: NextRequest) {
   try {
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
 
     if (file.size > MAX_SIZE_BYTES) {
       return NextResponse.json(
-        { error: "O ficheiro excede o limite máximo de 10 MB." },
+        { error: "O ficheiro excede o limite máximo de 4 MB." },
         { status: 400 }
       );
     }

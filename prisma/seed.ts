@@ -10,6 +10,8 @@ import {
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { ACADEMIC_CATALOG } from "./academic-catalog";
+import { seedDemoRequests } from "./demo-requests";
 
 const prisma = new PrismaClient();
 
@@ -278,6 +280,9 @@ async function main() {
       commissionRate: 0.12,
       sortOrder: 21,
     },
+
+    // Categoria A — Assessoria Académica
+    ...ACADEMIC_CATALOG,
   ];
 
   for (const item of catalogItems) {
@@ -549,6 +554,13 @@ async function main() {
         contentHash: hash,
       },
     });
+  }
+
+  // 4. Solicitações fictícias (uma por área). Só com SEED_DEMO=true: a base é
+  //    partilhada com produção, por isso nunca são criadas por omissão.
+  if (process.env.SEED_DEMO === "true") {
+    const demoRequests = await seedDemoRequests(prisma);
+    console.log(`Solicitações de demonstração: ${demoRequests.map((r) => r.code).join(", ")}`);
   }
 
   console.log("Seed concluído com sucesso!");

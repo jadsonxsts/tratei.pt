@@ -60,6 +60,7 @@ export async function GET(req: NextRequest) {
       order: {
         select: {
           id: true,
+          proposalId: true,
           paymentStatus: true,
           amountCents: true,
           paidAt: true,

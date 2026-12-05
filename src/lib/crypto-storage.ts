@@ -1,9 +1,17 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
+import { prisma } from "./prisma";
 
 const ALGORITHM = "aes-256-gcm";
-const STORAGE_ROOT = path.join(process.cwd(), ".encrypted_storage");
+// Pasta antiga (só desenvolvimento): lida como recurso para ficheiros anteriores
+const LEGACY_STORAGE_ROOT = path.join(process.cwd(), ".encrypted_storage");
+
+/**
+ * Limite por envio. O Vercel rejeita pedidos acima de ~4,5 MB, por isso o
+ * total de ficheiros num envio não pode passar de 4 MB.
+ */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 function getEncryptionKey(): Buffer {
   const keyHex = process.env.FILE_ENCRYPTION_KEY;
@@ -24,14 +32,12 @@ export interface EncryptedBlobResult {
 }
 
 /**
- * Cifra um ficheiro em memória com AES-256-GCM e persiste o ciphertext.
- * Adaptador local para desenvolvimento/MVP; substituir por S3/Cloudflare R2 + KMS em produção.
+ * Cifra um ficheiro com AES-256-GCM e guarda o ciphertext na base (Neon),
+ * na tabela EncryptedBlob. A chave nunca sai das variáveis de ambiente.
  */
 export async function encryptAndStoreFile(
   buffer: Buffer
 ): Promise<EncryptedBlobResult> {
-  await fs.mkdir(STORAGE_ROOT, { recursive: true });
-
   const key = getEncryptionKey();
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
@@ -41,9 +47,9 @@ export async function encryptAndStoreFile(
   const sha256Checksum = crypto.createHash("sha256").update(buffer).digest("hex");
 
   const storageKey = `${Date.now()}-${crypto.randomUUID()}.enc`;
-  const targetPath = path.join(STORAGE_ROOT, storageKey);
-
-  await fs.writeFile(targetPath, encrypted);
+  await prisma.encryptedBlob.create({
+    data: { storageKey, data: new Uint8Array(encrypted) },
+  });
 
   return {
     storageKey,
@@ -54,16 +60,20 @@ export async function encryptAndStoreFile(
   };
 }
 
+async function readCiphertext(storageKey: string): Promise<Buffer> {
+  const blob = await prisma.encryptedBlob.findUnique({ where: { storageKey } });
+  if (blob) return Buffer.from(blob.data);
+  // Ficheiros criados antes da migração para a base (apenas local)
+  return fs.readFile(path.join(LEGACY_STORAGE_ROOT, path.basename(storageKey)));
+}
+
 export async function readAndDecryptFile(params: {
   storageKey: string;
   encryptionIv: string;
   encryptionAuthTag: string;
 }): Promise<Buffer> {
   const key = getEncryptionKey();
-  const safeKey = path.basename(params.storageKey);
-  const targetPath = path.join(STORAGE_ROOT, safeKey);
-
-  const encrypted = await fs.readFile(targetPath);
+  const encrypted = await readCiphertext(params.storageKey);
   const iv = Buffer.from(params.encryptionIv, "hex");
   const authTag = Buffer.from(params.encryptionAuthTag, "hex");
 
@@ -74,11 +84,10 @@ export async function readAndDecryptFile(params: {
 }
 
 export async function deleteEncryptedFile(storageKey: string): Promise<void> {
-  const safeKey = path.basename(storageKey);
-  const targetPath = path.join(STORAGE_ROOT, safeKey);
+  await prisma.encryptedBlob.deleteMany({ where: { storageKey } });
   try {
-    await fs.unlink(targetPath);
+    await fs.unlink(path.join(LEGACY_STORAGE_ROOT, path.basename(storageKey)));
   } catch {
-    // Ficheiro já removido ou inexistente
+    // Não existe localmente (caso normal em produção)
   }
 }

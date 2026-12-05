@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { CountryFlag } from "./CountryFlag";
 import { CountrySelector, type CountryOption } from "./CountrySelector";
+import { groupCatalogByArea } from "@/lib/service-areas";
 
 interface CatalogItem {
   id: string;
@@ -286,25 +287,23 @@ export function HeroQuoteForm({
               {catalog.length === 0 ? (
                 <option value="">A carregar serviços...</option>
               ) : (
-                catalog.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.namePt} (
-                    {s.categoryGroup === "A_FREE"
-                      ? "Cat. A"
-                      : s.categoryGroup === "B_LEGAL"
-                        ? "Cat. B"
-                        : "Cat. C"}
-                    )
-                  </option>
+                groupCatalogByArea(catalog).map(({ area, items }) => (
+                  <optgroup key={area.id} label={area.name}>
+                    {items.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.namePt}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))
               )}
             </select>
           </div>
 
           <div className="p-3 rounded-xl bg-[#F8F7F4] border border-[#E6E4DD] text-[11px] text-slate-600 leading-relaxed">
-            <strong>Isolamento legal:</strong> Pedidos jurídicos (Cat. B) e
-            contabilísticos (Cat. C) só são visíveis a profissionais com cédula
-            verificada.
+            <strong>Isolamento legal:</strong> Pedidos jurídicos e
+            contabilísticos só são visíveis a profissionais com cédula
+            verificada na respetiva Ordem.
           </div>
 
           <button

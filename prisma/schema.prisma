@@ -62,6 +62,7 @@ enum DocumentKind {
   INSURANCE_POLICY     // Apólice / comprovativo de seguro de responsabilidade civil
   CLIENT_ATTACHMENT    // Documento anexado por cliente num pedido (cifrado)
   DELIVERY_FILE        // Ficheiro de entrega de serviço (cifrado)
+  CHAT_ATTACHMENT      // Anexo trocado no chat do pedido (cifrado)
 }
 
 enum LegalDocumentType {
@@ -280,6 +281,8 @@ model EncryptedDocument {
   encryptionIv          String       // Hex IV (12 bytes GCM)
   encryptionAuthTag     String       // Hex AuthTag (16 bytes GCM)
   sha256Checksum        String
+  orderId               String?      // Anexo de chat ou ficheiro de entrega de um pedido contratado
+  messageId             String?
   expiresAt             DateTime?
   deletedAt             DateTime?    // Eliminação a pedido (RGPD)
   createdAt             DateTime     @default(now())
@@ -287,9 +290,21 @@ model EncryptedDocument {
   ownerUser           User                 @relation("DocumentOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
   professionalProfile ProfessionalProfile? @relation(fields: [professionalProfileId], references: [id], onDelete: Cascade)
   serviceRequest      ServiceRequest?      @relation(fields: [serviceRequestId], references: [id], onDelete: SetNull)
+  order               Order?               @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  message             Message?             @relation(fields: [messageId], references: [id], onDelete: SetNull)
 
   @@index([ownerUserId])
   @@index([professionalProfileId])
+  @@index([orderId])
+}
+
+/// Conteúdo cifrado (AES-256-GCM) dos documentos. Guardado na base porque o
+/// sistema de ficheiros do Vercel não é persistente. Só ciphertext: o IV e a
+/// auth tag ficam em EncryptedDocument e a chave em FILE_ENCRYPTION_KEY.
+model EncryptedBlob {
+  storageKey String   @id
+  data       Bytes
+  createdAt  DateTime @default(now())
 }
 
 // ============================================================================
@@ -420,16 +435,65 @@ model Order {
   paymentProviderRef    String?       // Stripe PaymentIntent / Transfer Group
   paidAt                DateTime?
   deliveredAt           DateTime?
+  deliveryNote          String?       // Nota do profissional ao entregar
   confirmedAt           DateTime?
   contactsUnlockedAt    DateTime?     // Só preenchido após pagamento
+  // Repasse manual ao profissional (EuPago recebe na conta da plataforma)
+  payoutDueAt           DateTime?     // Fim do período de retenção (confirmação + 15 dias)
+  payoutAt              DateTime?     // Quando o admin fez o repasse
+  payoutReference       String?       // Ex.: referência da transferência bancária
+  payoutByUserId        String?
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
   serviceRequest ServiceRequest @relation(fields: [serviceRequestId], references: [id])
   proposal       Proposal       @relation(fields: [proposalId], references: [id])
   messages       Message[]
+  documents      EncryptedDocument[]
+  payments       Payment[]
   dispute        Dispute?
   review         Review?
+}
+
+enum PaymentMethod {
+  MBWAY
+  MULTIBANCO
+  CREDIT_CARD
+  PIX         // EuroPix: pagador no Brasil, cobrança em EUR
+}
+
+enum PaymentAttemptStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+}
+
+/// Tentativa de pagamento de um pedido via EuPago (MB WAY, Multibanco, cartão).
+model Payment {
+  id                    String               @id @default(cuid())
+  orderId               String
+  method                PaymentMethod
+  status                PaymentAttemptStatus @default(PENDING)
+  amountCents           Int
+  identifier            String               @unique // Enviado à EuPago e devolvido no webhook
+  providerTransactionId String?
+  providerReference     String?
+  mbEntity              String?
+  mbReference           String?
+  expiresAt             DateTime?
+  redirectUrl           String?
+  phoneLast4            String?
+  providerFeeCents      Int?
+  paidAt                DateTime?
+  failureReason         String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, status])
 }
 
 model Message {
@@ -437,11 +501,13 @@ model Message {
   orderId         String
   senderUserId    String
   body            String
+  kind            String   @default("TEXT") // TEXT | DELIVERY | SYSTEM
   blockedContact  Boolean  @default(false)
   createdAt       DateTime @default(now())
 
-  order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  senderUser User  @relation(fields: [senderUserId], references: [id])
+  order       Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  senderUser  User                @relation(fields: [senderUserId], references: [id])
+  attachments EncryptedDocument[]
 
   @@index([orderId, createdAt])
 }

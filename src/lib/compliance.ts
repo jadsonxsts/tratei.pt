@@ -22,6 +22,15 @@ const BLOCKED_PHRASES = [
   "fazemos nif",
   "tratamos do nif",
   "tratamos do niss",
+  // Integridade académica: mentoria e revisão sim, redação por terceiros não
+  "fazemos o seu tcc",
+  "fazemos o teu tcc",
+  "fazemos a sua tese",
+  "escrevemos a sua tese",
+  "escrevemos a sua dissertação",
+  "fazemos a sua dissertação",
+  "escrevemos o seu trabalho",
+  "fazemos o seu trabalho académico",
 ];
 
 export function moderateText(text: string): {

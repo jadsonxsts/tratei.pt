@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { EarningsPanel } from "@/components/EarningsPanel";
 import { useRouter } from "next/navigation";
 import { StatusBadge, VerifiedBadge } from "@/components/StatusBadge";
 import {
@@ -191,6 +192,7 @@ export default function ProfissionalPainelPage() {
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* COLUNA PRINCIPAL (ESQUERDA - 8 COLS): NOVAS SOLICITAÇÕES */}
         <div className="lg:col-span-8 space-y-6">
+          {profile.status === "APPROVED" && <EarningsPanel />}
           <section className="bg-white rounded-3xl border border-[#E6E4DD] p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
@@ -503,10 +505,22 @@ export default function ProfissionalPainelPage() {
                         <p className="font-bold text-slate-900 text-xs line-clamp-1">
                           {prop.serviceRequest.title}
                         </p>
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                            prop.status === "ACCEPTED"
+                              ? "bg-emerald-100 text-emerald-900"
+                              : prop.status === "REJECTED"
+                                ? "bg-slate-200 text-slate-600"
+                                : "bg-amber-100 text-amber-900"
+                          }`}
+                        >
                           {prop.status === "PENDING"
                             ? "AGUARDANDO"
-                            : prop.status}
+                            : prop.status === "ACCEPTED"
+                              ? "ACEITE · ABRIR CHAT"
+                              : prop.status === "REJECTED"
+                                ? "NÃO SELECIONADA"
+                                : prop.status}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-slate-500">

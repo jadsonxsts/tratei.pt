@@ -1031,7 +1031,7 @@ export default function ProfissionalCadastroPage() {
                 Comprovativo de Início de Atividade / Certidão Permanente *
               </p>
               <p className="text-xs text-slate-500">
-                Guardado cifrado em AES-256-GCM (PDF, JPG ou PNG até 10 MB).
+                Guardado cifrado em AES-256-GCM (PDF, JPG ou PNG até 4 MB).
               </p>
             </div>
             <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-300 hover:border-[#0F4C5C] cursor-pointer">

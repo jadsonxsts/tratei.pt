@@ -71,6 +71,12 @@ export function Navbar() {
             Acompanhar Pedido
           </Link>
           <Link
+            href="/#como-funciona"
+            className="hover:text-[#0F4C5C] transition-colors"
+          >
+            Como Funciona
+          </Link>
+          <Link
             href="/#servicos"
             className="hover:text-[#0F4C5C] transition-colors"
           >
