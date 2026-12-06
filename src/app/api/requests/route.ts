@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
 import { getSessionUser, hashPassword } from "@/lib/auth";
@@ -9,6 +9,7 @@ import {
   moderateText,
 } from "@/lib/compliance";
 import { CountryCode, ProfessionalStatus, UserRole } from "@prisma/client";
+import { notifyRequestCreated, runNotification } from "@/lib/notifications";
 
 const createRequestSchema = z.object({
   country: z.nativeEnum(CountryCode).default(CountryCode.PT),
@@ -297,6 +298,9 @@ export async function POST(req: NextRequest) {
 
       return request;
     });
+
+    // Emails: confirmação ao cliente e aviso aos profissionais (depois da resposta)
+    after(() => runNotification("request-created", () => notifyRequestCreated(created.id)));
 
     const trackingUrl = `/acompanhar?codigo=${encodeURIComponent(trackingCode)}&token=${encodeURIComponent(trackingToken)}`;
 

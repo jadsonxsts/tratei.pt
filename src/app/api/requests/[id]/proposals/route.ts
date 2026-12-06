@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +8,7 @@ import {
   moderateText,
 } from "@/lib/compliance";
 import { calculatePriceWithVat } from "@/lib/format";
+import { notifyProposalCreated, runNotification } from "@/lib/notifications";
 
 const createProposalSchema = z.object({
   priceEur: z
@@ -146,6 +147,8 @@ export async function POST(
         moderationFlagged: false,
       },
     });
+
+    after(() => runNotification("proposal-created", () => notifyProposalCreated(proposal.id)));
 
     return NextResponse.json(
       {

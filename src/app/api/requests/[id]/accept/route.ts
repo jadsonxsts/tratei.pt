@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isRequestClient } from "@/lib/order-access";
+import { notifyProposalAccepted, runNotification } from "@/lib/notifications";
 
 const schema = z.object({ proposalId: z.string().min(1) });
 
@@ -99,6 +100,8 @@ export async function POST(
     });
     return created;
   });
+
+  after(() => runNotification("proposal-accepted", () => notifyProposalAccepted(order.id)));
 
   return NextResponse.json({ orderId: order.id }, { status: 201 });
 }
