@@ -10,6 +10,7 @@ import {
 } from "@/lib/compliance";
 import { CountryCode, ProfessionalStatus, UserRole } from "@prisma/client";
 import { notifyRequestCreated, runNotification } from "@/lib/notifications";
+import { normalizeWhatsapp } from "@/lib/phone";
 
 const createRequestSchema = z.object({
   country: z.nativeEnum(CountryCode).default(CountryCode.PT),
@@ -31,9 +32,21 @@ const createRequestSchema = z.object({
   desiredDeadlineAt: z.string().optional().nullable(),
   budgetEur: z.number().nonnegative().max(100000).optional().nullable(),
   documentIds: z.array(z.string()).optional().default([]),
-  // Campos para solicitação direta sem cadastro (apenas Nome + Email)
-  guestName: z.string().trim().min(2, "Indique o seu nome.").optional(),
-  guestEmail: z.string().trim().email("Indique um email válido.").optional(),
+  // Contacto do cliente (sem cadastro/senha): sempre obrigatório
+  guestName: z
+    .string({ required_error: "Indique o seu nome." })
+    .trim()
+    .min(2, "Indique o seu nome.")
+    .max(120),
+  guestEmail: z
+    .string({ required_error: "Indique o seu email." })
+    .trim()
+    .email("Indique um email válido.")
+    .max(200),
+  guestWhatsapp: z
+    .string({ required_error: "Indique o seu WhatsApp." })
+    .trim()
+    .min(1, "Indique o seu WhatsApp."),
 });
 
 export async function GET(req: NextRequest) {
@@ -117,6 +130,8 @@ export async function GET(req: NextRequest) {
         status: "OPEN",
         categoryGroup: { in: approvedCategories },
       },
+      // Dados privados do cliente nunca vão para profissionais
+      omit: { trackingToken: true, contactWhatsapp: true, clientUserId: true },
       include: {
         serviceItem: true,
         client: { select: { fullName: true } },
@@ -186,22 +201,28 @@ export async function POST(req: NextRequest) {
 
     const data = parsed.data;
 
-    // Cliente não precisa de cadastro/senha: resolve utilizador pela sessão ou por Nome + Email
-    let clientUserId = sessionUser?.id;
-    let clientEmail = sessionUser?.email;
+    const contactWhatsapp = normalizeWhatsapp(data.guestWhatsapp);
+    if (!contactWhatsapp) {
+      return NextResponse.json(
+        {
+          error:
+            "Indique um WhatsApp válido, com o indicativo do país (ex.: +351 912 345 678).",
+        },
+        { status: 400 }
+      );
+    }
 
-    if (!clientUserId) {
-      if (!data.guestName || !data.guestEmail) {
-        return NextResponse.json(
-          {
-            error:
-              "Informe o seu nome e email para receber o link de acompanhamento e as propostas.",
-          },
-          { status: 400 }
-        );
-      }
+    // Sem login: o pedido fica associado ao email indicado. Só um cliente com
+    // sessão iniciada e o mesmo email publica na própria conta.
+    const normalizedEmail = data.guestEmail.toLowerCase();
+    let clientUserId: string | undefined;
 
-      const normalizedEmail = data.guestEmail.toLowerCase();
+    if (
+      sessionUser?.role === UserRole.CLIENT &&
+      sessionUser.email.toLowerCase() === normalizedEmail
+    ) {
+      clientUserId = sessionUser.id;
+    } else {
       let existingUser = await prisma.user.findUnique({
         where: { email: normalizedEmail },
       });
@@ -221,7 +242,6 @@ export async function POST(req: NextRequest) {
       }
 
       clientUserId = existingUser.id;
-      clientEmail = existingUser.email;
     }
 
     const serviceItem = await prisma.serviceCatalogItem.findUnique({
@@ -274,6 +294,7 @@ export async function POST(req: NextRequest) {
             ? new Date(data.desiredDeadlineAt)
             : null,
           budgetCents,
+          contactWhatsapp,
           moderationFlagged: moderation.flagged,
           moderationNotes: moderation.flagged
             ? `Sinalizado automaticamente: ${moderation.matches.join(", ")}`

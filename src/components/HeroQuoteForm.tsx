@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Euro,
-  ShieldCheck,
   Sparkles,
   AlertCircle,
 } from "lucide-react";
@@ -27,6 +26,7 @@ interface SessionUser {
   id: string;
   fullName: string;
   email: string;
+  role?: string;
 }
 
 interface HeroQuoteFormProps {
@@ -61,8 +61,9 @@ export function HeroQuoteForm({
   >("ESTA_SEMANA");
   const [budgetEur, setBudgetEur] = useState("");
 
-  // Passo 3 (sem cadastro/senha — apenas Nome e Email)
+  // Passo 3 (sem cadastro/senha — Nome, WhatsApp e Email)
   const [fullName, setFullName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
@@ -85,7 +86,13 @@ export function HeroQuoteForm({
           items.find((i) => i.slug === "assessoria-migracao") ?? items[0];
         setServiceItemId(preferred.id);
       }
-      setUser(meData.user ?? null);
+      const me: SessionUser | null = meData.user ?? null;
+      setUser(me);
+      // Cliente com sessão: pré-preenche (pode alterar)
+      if (me?.role === "CLIENT") {
+        setFullName(me.fullName);
+        setEmail(me.email);
+      }
     });
   }, []);
 
@@ -129,12 +136,9 @@ export function HeroQuoteForm({
           description,
           urgency,
           budgetEur: budgetEur ? Number(budgetEur) : null,
-          ...(!user
-            ? {
-                guestName: fullName,
-                guestEmail: email,
-              }
-            : {}),
+          guestName: fullName,
+          guestWhatsapp: whatsapp,
+          guestEmail: email,
         }),
       });
       const data = await res.json();
@@ -430,40 +434,43 @@ export function HeroQuoteForm({
             <p className="text-slate-500 line-clamp-2">{description}</p>
           </div>
 
-          {user ? (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#0E7C66] shrink-0" />
-              <span>
-                A publicar como <strong>{user.fullName}</strong> ({user.email})
+          <div className="space-y-2.5">
+            <div>
+              <span className="text-xs font-bold text-slate-800 block">
+                Onde devemos enviar o seu link e propostas?
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Não precisa criar conta nem senha. Os seus contactos não são mostrados aos profissionais.
               </span>
             </div>
-          ) : (
-            <div className="space-y-2.5">
-              <div>
-                <span className="text-xs font-bold text-slate-800 block">
-                  Onde devemos enviar o seu link e propostas?
-                </span>
-                <span className="text-[11px] text-slate-500">
-                  Não precisa criar conta nem senha.
-                </span>
-              </div>
-              <input
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="O seu nome completo *"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
-              />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="O seu email *"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
-              />
-            </div>
-          )}
+            <input
+              required
+              autoComplete="name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="O seu nome completo *"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+            />
+            <input
+              type="tel"
+              required
+              autoComplete="tel"
+              inputMode="tel"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              placeholder="WhatsApp * (ex.: +351 912 345 678)"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+            />
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="O seu email *"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
 
           <div className="flex items-center gap-2 pt-1">
             <button

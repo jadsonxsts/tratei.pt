@@ -16,6 +16,7 @@ interface AdminRequestRow {
   status: string;
   urgency: string | null;
   moderationFlagged: boolean;
+  contactWhatsapp: string | null;
   createdAt: string;
   serviceItem: { slug: string; namePt: string };
   client: { fullName: string; email: string };
@@ -165,6 +166,16 @@ export function AdminRequestsPanel() {
                       <td className="py-4 px-4">
                         <p className="text-sm text-slate-900">{r.client.fullName}</p>
                         <p className="text-xs text-slate-500">{r.client.email}</p>
+                        {r.contactWhatsapp && (
+                          <a
+                            href={`https://wa.me/${r.contactWhatsapp.replace(/\D/g, "")}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-[#0E7C66] hover:underline"
+                          >
+                            WhatsApp {r.contactWhatsapp}
+                          </a>
+                        )}
                       </td>
                       <td className="py-4 px-4">
                         <span className={`inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold ${st.cls}`}>

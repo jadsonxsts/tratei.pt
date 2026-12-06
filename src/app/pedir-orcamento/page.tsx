@@ -13,7 +13,6 @@ import {
   Lock,
   Scale,
   Search,
-  ShieldCheck,
   Sparkles,
   Upload,
   AlertCircle,
@@ -110,6 +109,7 @@ function PedirOrcamentoWizard() {
   // Dados do cliente no Passo 3 (sem cadastro/senha)
   const [user, setUser] = useState<SessionUser | null>(null);
   const [fullName, setFullName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
@@ -125,7 +125,13 @@ function PedirOrcamentoWizard() {
     ]).then(([catData, meData]) => {
       const items: CatalogItem[] = catData.items ?? [];
       setCatalog(items);
-      setUser(meData.user ?? null);
+      const me: SessionUser | null = meData.user ?? null;
+      setUser(me);
+      // Cliente com sessão: pré-preenche (pode alterar)
+      if (me?.role === "CLIENT") {
+        setFullName(me.fullName);
+        setEmail(me.email);
+      }
 
       if (initialSlug) {
         const match = items.find((i) => i.slug === initialSlug);
@@ -199,12 +205,9 @@ function PedirOrcamentoWizard() {
           desiredDeadlineAt: desiredDeadlineAt || null,
           budgetEur: budgetEur ? Number(budgetEur) : null,
           documentIds: uploadedDocs.map((d) => d.id),
-          ...(!user
-            ? {
-                guestName: fullName,
-                guestEmail: email,
-              }
-            : {}),
+          guestName: fullName,
+          guestWhatsapp: whatsapp,
+          guestEmail: email,
         }),
       });
 
@@ -697,54 +700,63 @@ function PedirOrcamentoWizard() {
             </p>
           </div>
 
-          {!user ? (
-            <div className="space-y-4 pt-1">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Onde devemos enviar o seu link e propostas?
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Não precisa criar conta nem definir palavra-passe — acompanha
-                  tudo pelo seu código único <code>TR######</code>.
-                </p>
-              </div>
+          <div className="space-y-4 pt-1">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Onde devemos enviar o seu link e propostas?
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Não precisa criar conta nem definir palavra-passe — acompanha
+                tudo pelo seu código único <code>TR######</code>. Os seus
+                contactos não são mostrados aos profissionais.
+              </p>
+            </div>
 
-              <div className="grid sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Nome completo *
-                  </label>
-                  <input
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Ex.: Ana Sofia Mendes"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nome@exemplo.pt"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
+            <div className="grid sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nome completo *
+                </label>
+                <input
+                  required
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Ex.: Ana Sofia Mendes"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  WhatsApp *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  inputMode="tel"
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder="+351 912 345 678"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Email *
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nome@exemplo.pt"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
               </div>
             </div>
-          ) : (
-            <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center gap-2.5 text-sm text-emerald-900">
-              <ShieldCheck className="w-5 h-5 text-[#0E7C66] shrink-0" />
-              <span>
-                A publicar como <strong>{user.fullName}</strong> ({user.email}).
-              </span>
-            </div>
-          )}
+          </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
             O Tratei é uma plataforma de intermediação. Os serviços são

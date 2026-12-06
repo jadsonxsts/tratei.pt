@@ -384,6 +384,7 @@ model ServiceRequest {
   urgency           String?              // ex: URGENTE | ESTA_SEMANA | ESTE_MES | FLEXIVEL
   desiredDeadlineAt DateTime?
   budgetCents       Int?                 // Opcional, em cêntimos EUR
+  contactWhatsapp   String?              // WhatsApp do cliente (privado: só admin; nunca enviado a profissionais)
   status            RequestStatus        @default(OPEN)
   moderationFlagged Boolean              @default(false)
   moderationNotes   String?

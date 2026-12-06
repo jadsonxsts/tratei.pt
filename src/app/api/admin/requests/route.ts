@@ -22,6 +22,7 @@ export async function GET() {
       status: true,
       urgency: true,
       moderationFlagged: true,
+      contactWhatsapp: true,
       createdAt: true,
       serviceItem: { select: { slug: true, namePt: true } },
       client: { select: { fullName: true, email: true } },
