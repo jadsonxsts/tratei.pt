@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { TrateiLogo } from "@/components/TrateiLogo";
+import { CONTACT_EMAIL, HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL } from "@/lib/home-content";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -15,9 +16,20 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Tratei.pt — Profissionais Verificados em Portugal",
-  description:
-    "Encontre advogados, solicitadores, contabilistas certificados e especialistas verificados em Portugal. Plataforma de intermediação com pagamento protegido.",
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: {
+    default: HOME_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: HOME_DESCRIPTION,
+  openGraph: {
+    siteName: SITE_NAME,
+    locale: "pt_PT",
+    type: "website",
+  },
+  robots: { index: true, follow: true },
+  formatDetection: { telephone: false },
 };
 
 export default function RootLayout({
@@ -35,15 +47,20 @@ export default function RootLayout({
             <div className="space-y-2 max-w-xl">
               <TrateiLogo size="sm" />
               <p className="text-xs text-slate-600 leading-relaxed">
-                O Tratei é uma plataforma de intermediação. Os serviços são prestados por profissionais independentes. Valores apresentados em euros (€) com indicação de IVA aplicável.
+                O Tratei.pt é uma plataforma de intermediação que ajuda imigrantes, estudantes e residentes a tratar da documentação do dia a dia em Portugal e em Espanha. Os serviços são prestados por profissionais independentes e verificados. Valores apresentados em euros (€), com indicação do IVA aplicável.
               </p>
               <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1 inline-block">
                 Aviso MVP: Todos os textos legais e cláusulas contratuais encontram-se marcados como &ldquo;a validar por advogado&rdquo;.
               </p>
             </div>
             <div className="text-xs text-slate-500 space-y-1">
-              <p>Portugal (PT-PT) · EUR (€) · RGPD</p>
-              <p>© {new Date().getFullYear()} Tratei (nome provisório). Fase 1 MVP.</p>
+              <p>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-[#0F4C5C]">
+                  {CONTACT_EMAIL}
+                </a>
+              </p>
+              <p>Portugal e Espanha · Euros (€) · RGPD</p>
+              <p>© {new Date().getFullYear()} Tratei.pt</p>
             </div>
           </div>
         </footer>

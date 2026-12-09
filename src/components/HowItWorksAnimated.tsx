@@ -99,8 +99,8 @@ const SCENARIOS: Scenario[] = [
 const STEPS = [
   {
     icon: Send,
-    title: "Descreve o que precisa",
-    text: "Escolhe o país e a área, conta o seu caso em 2 minutos. Grátis e sem compromisso.",
+    title: "Descreva o que precisa",
+    text: "Escolha o país e a área e conte o seu caso em 2 minutos. É grátis, sem conta e sem compromisso.",
   },
   {
     icon: Users,
@@ -109,12 +109,12 @@ const STEPS = [
   },
   {
     icon: Sparkles,
-    title: "Compara e escolhe",
-    text: "Recebe propostas com preço final em euros, IVA indicado, prazo e avaliações.",
+    title: "Compare e escolha",
+    text: "Receba propostas com o preço final em euros, o IVA indicado, o prazo e as avaliações.",
   },
   {
     icon: ShieldCheck,
-    title: "Paga com proteção",
+    title: "Pague com proteção",
     text: "O valor fica retido e só é libertado quando confirmar que recebeu o serviço.",
   },
 ];
@@ -569,7 +569,7 @@ function ScreenEscrow({ scenario }: { scenario: Scenario }) {
   const pro = scenario.pros[0];
   const stages = [
     { icon: Wallet, label: "Pago", sub: pro.price },
-    { icon: Lock, label: "Retido", sub: "Escrow" },
+    { icon: Lock, label: "Retido", sub: "Em garantia" },
     { icon: FileText, label: "Entregue", sub: "Cifrado" },
     { icon: Unlock, label: "Libertado", sub: "Ao profissional" },
   ];

@@ -61,7 +61,7 @@ export function HeroQuoteForm({
   >("ESTA_SEMANA");
   const [budgetEur, setBudgetEur] = useState("");
 
-  // Passo 3 (sem cadastro/senha — Nome, WhatsApp e Email)
+  // Passo 3 (sem registo/palavra-passe — Nome, WhatsApp e Email)
   const [fullName, setFullName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
@@ -440,7 +440,7 @@ export function HeroQuoteForm({
                 Onde devemos enviar o seu link e propostas?
               </span>
               <span className="text-[11px] text-slate-500">
-                Não precisa criar conta nem senha. Os seus contactos não são mostrados aos profissionais.
+                Não precisa de criar conta nem palavra-passe. Os seus contactos não são mostrados aos profissionais.
               </span>
             </div>
             <input

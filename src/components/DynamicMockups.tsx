@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Sparkles,
 } from "lucide-react";
+import { FAQ_ITEMS } from "@/lib/home-content";
 
 const SCENARIOS = [
   {
@@ -163,28 +164,7 @@ const SCENARIOS = [
   },
 ] as const;
 
-const FAQ_ITEMS = [
-  {
-    q: "Como funciona o pagamento protegido no Tratei?",
-    a: "O pagamento é processado por um fornecedor licenciado de pagamentos para marketplaces (Stripe Connect / Mangopay). O valor fica retido em segurança e só é libertado ao profissional depois de confirmar a entrega do serviço. Em caso de problema, existe fluxo de disputa e reembolso.",
-  },
-  {
-    q: "Como sei que o advogado ou contabilista é realmente habilitado?",
-    a: "Nenhum profissional de Categoria B (jurídica) ou Categoria C (contabilidade) pode ver pedidos ou enviar propostas sem antes concluir verificação de identidade (KYC), enviar a cédula da OA/OSAE ou inscrição na OCC, apólice de seguro de responsabilidade civil e passar por validação manual no registo público da respetiva Ordem.",
-  },
-  {
-    q: "A Assessoria Académica escreve o meu trabalho ou tese?",
-    a: "Não. Os mentores ajudam com candidaturas, reconhecimento de diplomas, metodologia, revisão linguística e formatação, mas a autoria do trabalho é sempre do estudante. Propostas que ofereçam redação de trabalhos avaliativos em nome do estudante são bloqueadas pela moderação.",
-  },
-  {
-    q: "Posso pedir serviços tanto para Portugal quanto para Espanha?",
-    a: "Sim! No formulário de pedido de orçamento pode selecionar 🇵🇹 Portugal ou 🇪🇸 Espanha. Todos os valores são apresentados em euros (€) com indicação clara de IVA.",
-  },
-  {
-    q: "Os meus documentos pessoais ficam seguros (RGPD)?",
-    a: "Sim. Todos os documentos enviados são cifrados no servidor (AES-256-GCM), ficam acessíveis apenas ao profissional contratado e podem ser eliminados a qualquer momento a seu pedido, em conformidade com o RGPD.",
-  },
-];
+
 
 /**
  * Secção 2: Mockup Dinâmico Interativo "Do Pedido às Propostas ao Vivo"
@@ -234,7 +214,7 @@ export function InteractiveLiveMockup() {
           {/* LADO ESQUERDO: MOCKUP DO PEDIDO */}
           <div className="lg:col-span-5 space-y-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F7F4] border border-[#E6E4DD] text-xs font-bold text-slate-700">
-              1. Você solicita
+              1. Faz o pedido
             </span>
             <div key={current.id} className="tr-fade-up rounded-3xl border border-[#E6E4DD] bg-[#F8F7F4] p-6 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
@@ -288,7 +268,7 @@ export function InteractiveLiveMockup() {
           {/* LADO DIREITO: MOCKUP DINÂMICO DO PAINEL DE PROPOSTAS (ANIMATE-FLOAT) */}
           <div className="lg:col-span-5 space-y-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#0E7C66]">
-              2. Você recebe &amp; compara
+              2. Recebe e compara
             </span>
             <div className="animate-float rounded-[28px] border-4 border-slate-900 bg-white shadow-xl overflow-hidden">
               {/* Topbar simulada */}
