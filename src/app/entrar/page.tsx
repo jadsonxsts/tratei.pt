@@ -102,40 +102,6 @@ export default function EntrarPage() {
           </button>
         </form>
 
-        <div className="rounded-xl bg-[#F8F7F4] border border-[#E6E4DD] p-3.5 text-xs text-slate-600 space-y-1">
-          <p className="font-semibold text-slate-800">Acesso rápido (Demo):</p>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("admin@tratei.pt");
-              setPassword("AdminTratei2026!");
-            }}
-            className="block text-left text-[#0F4C5C] hover:underline cursor-pointer"
-          >
-            • Preencher conta Admin (admin@tratei.pt)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("dra.ines.silva@exemplo.pt");
-              setPassword("ProTratei2026!");
-            }}
-            className="block text-left text-[#0F4C5C] hover:underline cursor-pointer"
-          >
-            • Preencher Profissional Pendente (Cat. B)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("tiago.ferreira.occ@exemplo.pt");
-              setPassword("ProTratei2026!");
-            }}
-            className="block text-left text-[#0F4C5C] hover:underline cursor-pointer"
-          >
-            • Preencher Profissional Aprovado (Cat. C)
-          </button>
-        </div>
-
         <p className="text-center text-xs text-slate-500">
           Ainda não tem conta?{" "}
           <Link href="/registar" className="text-[#0F4C5C] font-semibold underline">

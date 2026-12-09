@@ -49,9 +49,6 @@ export default function RootLayout({
               <p className="text-xs text-slate-600 leading-relaxed">
                 O Tratei.pt é uma plataforma de intermediação que ajuda imigrantes, estudantes e residentes a tratar da documentação do dia a dia em Portugal e em Espanha. Os serviços são prestados por profissionais independentes e verificados. Valores apresentados em euros (€), com indicação do IVA aplicável.
               </p>
-              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1 inline-block">
-                Aviso MVP: Todos os textos legais e cláusulas contratuais encontram-se marcados como &ldquo;a validar por advogado&rdquo;.
-              </p>
             </div>
             <div className="text-xs text-slate-500 space-y-1">
               <p>

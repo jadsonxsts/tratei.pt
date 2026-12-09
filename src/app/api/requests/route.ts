@@ -250,7 +250,7 @@ export async function POST(req: NextRequest) {
 
     if (!serviceItem || !serviceItem.isActive) {
       return NextResponse.json(
-        { error: "Serviço selecionado inválido ou indisponível no MVP." },
+        { error: "Serviço selecionado inválido ou indisponível de momento." },
         { status: 400 }
       );
     }

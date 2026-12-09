@@ -1063,9 +1063,6 @@ export default function ProfissionalCadastroPage() {
               {legalStepNumber}. Declarações e Aceites Legais Obrigatórios
             </h2>
           </div>
-          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-            Textos a validar por advogado
-          </span>
         </div>
 
         <p className="text-xs text-slate-600">
