@@ -1,7 +1,9 @@
-import { ProfessionalStatus } from "@prisma/client";
+import { ProfessionalStatus, UserRole } from "@prisma/client";
 import { prisma } from "./prisma";
 import { sendEmail, sendEmailBatch } from "./email";
+import { getAreaForItem } from "./service-areas";
 import {
+  newRequestForAdminEmail,
   newRequestForProfessionalEmail,
   proposalAcceptedEmail,
   proposalReceivedEmail,
@@ -13,12 +15,15 @@ import {
  * nunca atrasam nem fazem falhar o pedido do utilizador.
  */
 
-/** Novo pedido: confirmação ao cliente + aviso aos profissionais aprovados na área. */
+/**
+ * Novo pedido: confirmação ao cliente, aviso aos profissionais aprovados na
+ * área e aviso a todos os administradores (sempre, mesmo se sinalizado).
+ */
 export async function notifyRequestCreated(serviceRequestId: string) {
   const request = await prisma.serviceRequest.findUnique({
     where: { id: serviceRequestId },
     include: {
-      serviceItem: { select: { namePt: true } },
+      serviceItem: { select: { namePt: true, slug: true } },
       client: { select: { id: true, email: true, fullName: true } },
     },
   });
@@ -41,9 +46,9 @@ export async function notifyRequestCreated(serviceRequestId: string) {
   );
 
   // Pedidos sinalizados pela moderação não são divulgados antes de revistos
-  if (request.moderationFlagged) return;
-
-  const professionals = await prisma.professionalProfile.findMany({
+  const professionals = request.moderationFlagged
+    ? []
+    : await prisma.professionalProfile.findMany({
     where: {
       status: ProfessionalStatus.APPROVED,
       userId: { not: request.client.id },
@@ -54,7 +59,7 @@ export async function notifyRequestCreated(serviceRequestId: string) {
     select: { user: { select: { email: true, fullName: true } } },
   });
 
-  const sent = await sendEmailBatch(
+  const sent = professionals.length === 0 ? 0 : await sendEmailBatch(
     professionals.map((p) =>
       newRequestForProfessionalEmail({
         to: p.user.email,
@@ -64,7 +69,6 @@ export async function notifyRequestCreated(serviceRequestId: string) {
         serviceName: request.serviceItem.namePt,
         title: request.title,
         description: request.description,
-        country: request.country,
         urgency: request.urgency,
         desiredDeadlineAt: request.desiredDeadlineAt,
         budgetCents: request.budgetCents,
@@ -72,6 +76,39 @@ export async function notifyRequestCreated(serviceRequestId: string) {
     )
   );
   console.info(`[email] Pedido ${request.trackingCode ?? request.id}: ${sent}/${professionals.length} profissionais avisados.`);
+
+  // Administradores: recebem sempre, com os contactos do cliente
+  const admins = await prisma.user.findMany({
+    where: { role: UserRole.ADMIN, isActive: true },
+    select: { email: true, fullName: true },
+  });
+  const area = getAreaForItem({
+    slug: request.serviceItem.slug,
+    categoryGroup: request.categoryGroup,
+  });
+  await sendEmailBatch(
+    admins.map((a) =>
+      newRequestForAdminEmail({
+        to: a.email,
+        adminName: a.fullName,
+        requestId: request.id,
+        trackingCode: request.trackingCode,
+        areaName: area.name,
+        serviceName: request.serviceItem.namePt,
+        title: request.title,
+        description: request.description,
+        clientName: request.client.fullName,
+        clientEmail: request.client.email,
+        clientWhatsapp: request.contactWhatsapp,
+        urgency: request.urgency,
+        desiredDeadlineAt: request.desiredDeadlineAt,
+        budgetCents: request.budgetCents,
+        moderationFlagged: request.moderationFlagged,
+        moderationNotes: request.moderationNotes,
+        professionalsNotified: sent,
+      })
+    )
+  );
 }
 
 /** Nova proposta: avisa o cliente. */

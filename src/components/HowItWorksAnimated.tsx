@@ -81,7 +81,7 @@ const SCENARIOS: Scenario[] = [
     id: "fiscal",
     areaLabel: "Contabilidade & Fiscal",
     accent: "#0E7C66",
-    country: "🇪🇸 Espanha",
+    country: "🇵🇹 Portugal",
     service: "Abrir Atividade",
     code: "TR719304",
     description:
@@ -100,7 +100,7 @@ const STEPS = [
   {
     icon: Send,
     title: "Descreva o que precisa",
-    text: "Escolha o país e a área e conte o seu caso em 2 minutos. É grátis, sem conta e sem compromisso.",
+    text: "Escolha a área e conte o seu caso em 2 minutos. É grátis, sem conta e sem compromisso.",
   },
   {
     icon: Users,

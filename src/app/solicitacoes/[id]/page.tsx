@@ -201,7 +201,7 @@ export default function SolicitacaoDetalhePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-3 py-1 rounded-lg bg-[#F8F7F4] border border-[#E6E4DD] text-xs font-bold text-slate-800">
-              {request.country === "PT" ? "🇵🇹 Portugal" : "🇪🇸 Espanha"}
+              🇵🇹 Portugal
             </span>
             <span className="px-3 py-1 rounded-lg bg-[#0F4C5C]/10 text-xs font-bold text-[#0F4C5C]">
               {request.serviceItem.namePt}

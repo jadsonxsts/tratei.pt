@@ -269,7 +269,7 @@ function AcompanharContent() {
           <p className="text-center text-xs text-slate-500">
             Ainda não fez um pedido?{" "}
             <Link
-              href="/pedir-orcamento"
+              href="/#pedir-orcamento"
               className="text-[#0F4C5C] font-semibold underline"
             >
               Pedir orçamento grátis
@@ -381,7 +381,7 @@ function AcompanharContent() {
                   {request.serviceItem.namePt}
                 </h1>
                 <span className="text-xs px-2 py-0.5 rounded-md bg-[#F8F7F4] border border-[#E6E4DD] font-semibold text-slate-700">
-                  {request.country === "PT" ? "🇵🇹 Portugal" : "🇪🇸 Espanha"}
+                  🇵🇹 Portugal
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-mono mt-0.5">

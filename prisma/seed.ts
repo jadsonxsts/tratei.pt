@@ -30,9 +30,9 @@ async function main() {
       namePt: "Documentações",
       nameEn: "Documentation Support",
       descriptionPt:
-        "Organização, conferência e preparação de dossiês documentais para Portugal ou Espanha.",
+        "Organização, conferência e preparação de dossiês documentais para Portugal.",
       descriptionEn:
-        "Organization and review of document checklists for Portugal or Spain.",
+        "Organization and review of document checklists for Portugal.",
       commissionRate: 0.15,
       sortOrder: 1,
     },

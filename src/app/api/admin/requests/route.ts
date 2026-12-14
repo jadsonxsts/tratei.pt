@@ -21,6 +21,7 @@ export async function GET() {
       title: true,
       status: true,
       urgency: true,
+      desiredDeadlineAt: true,
       moderationFlagged: true,
       contactWhatsapp: true,
       createdAt: true,

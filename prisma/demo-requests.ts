@@ -69,7 +69,7 @@ const DEMO_REQUESTS = [
     serviceSlug: "curriculo-europeu",
     country: CountryCode.ES,
     client: { email: "camila.rocha.demo@exemplo.pt", fullName: "Camila Rocha (Demo)" },
-    title: "Currículo Europass para enfermagem em Espanha",
+    title: "Currículo Europass para enfermagem em Portugal",
     description:
       "Sou enfermeira com 6 anos de experiência e quero candidatar-me a hospitais em Madrid. Preciso de um currículo Europass e de uma carta de apresentação adaptados ao mercado espanhol.",
     urgency: "ESTA_SEMANA",

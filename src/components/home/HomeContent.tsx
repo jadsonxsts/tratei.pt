@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -28,9 +28,9 @@ import {
   EVERYDAY_TASKS,
   type Persona,
 } from "@/lib/home-content";
-import { type CountryOption } from "@/components/CountrySelector";
 import { CountryFlag } from "@/components/CountryFlag";
 import { HeroQuoteForm } from "@/components/HeroQuoteForm";
+import { quoteHref } from "@/lib/quote-link";
 import { InteractiveLiveMockup, FaqAccordion } from "@/components/DynamicMockups";
 import { HowItWorksAnimated } from "@/components/HowItWorksAnimated";
 import {
@@ -55,7 +55,8 @@ const PERSONA_ICONS: Record<Persona["id"], React.ComponentType<{ className?: str
 };
 
 export function HomeContent() {
-  const [country, setCountry] = useState<CountryOption>("PT");
+  // Por agora o Tratei.pt só opera em Portugal
+  const country = "PT";
 
   return (
     <div>
@@ -71,9 +72,8 @@ export function HomeContent() {
             <span className="tr-fade-up inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#0E7C66] text-xs font-bold border border-[#0E7C66]/20 shadow-xs">
               <span className="flex items-center gap-1">
                 <CountryFlag country="PT" className="w-4 h-3 rounded-[2px]" />
-                <CountryFlag country="ES" className="w-4 h-3 rounded-[2px]" />
               </span>
-              Para imigrantes, estudantes e residentes em Portugal e Espanha
+              Para imigrantes, estudantes e residentes em Portugal
             </span>
 
             <h1
@@ -92,8 +92,9 @@ export function HomeContent() {
               style={{ animationDelay: "160ms" }}
             >
               AIMA, NIF, Segurança Social, IRS, nacionalidade, reconhecimento de
-              diplomas: descreva o que precisa e receba propostas de advogados,
-              solicitadores, contabilistas certificados e especialistas
+              diplomas, explicações e ajuda académica: descreva o que precisa e
+              receba propostas de advogados, solicitadores, contabilistas
+              certificados, explicadores, mentores académicos e especialistas
               verificados. Compare preços em euros, escolha com calma e só
               liberte o pagamento quando o trabalho estiver feito.
             </p>
@@ -105,7 +106,7 @@ export function HomeContent() {
                 return (
                   <Link
                     key={area.id}
-                    href={`/pedir-orcamento?country=${country}&area=${area.id}`}
+                    href={quoteHref({ area: area.id })}
                     className="group inline-flex items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-full bg-white border border-[#E6E4DD] text-xs font-semibold text-slate-700 hover:border-transparent hover:shadow-md hover:-translate-y-0.5 transition-all"
                   >
                     <span
@@ -147,8 +148,14 @@ export function HomeContent() {
             </ul>
           </div>
 
-          <div className="lg:col-span-5 tr-fade-up" style={{ animationDelay: "200ms" }}>
-            <HeroQuoteForm country={country} onCountryChange={setCountry} />
+          <div
+            id="pedir-orcamento"
+            className="lg:col-span-5 tr-fade-up scroll-mt-28"
+            style={{ animationDelay: "200ms" }}
+          >
+            <Suspense fallback={<div className="h-[560px] rounded-3xl bg-white border border-[#E6E4DD]" />}>
+              <HeroQuoteForm />
+            </Suspense>
           </div>
         </div>
       </section>
@@ -277,7 +284,7 @@ export function HomeContent() {
                     </ul>
                   </div>
                   <Link
-                    href={`/pedir-orcamento?country=${country}&area=${p.area}`}
+                    href={quoteHref({ area: p.area })}
                     className="inline-flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold text-white hover:opacity-90 transition-opacity"
                     style={{ backgroundColor: p.accent }}
                   >
@@ -313,7 +320,7 @@ export function HomeContent() {
           {EVERYDAY_TASKS.map((t) => (
             <li key={t.slug + t.label}>
               <Link
-                href={`/pedir-orcamento?country=${country}&service=${t.slug}`}
+                href={quoteHref({ service: t.slug })}
                 className="group h-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#0E7C66]/40 hover:shadow-md transition-all"
               >
                 <span>
@@ -344,11 +351,11 @@ export function HomeContent() {
             </p>
           </div>
           <Link
-            href={`/pedir-orcamento?country=${country}`}
+            href={quoteHref()}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#D96B43] hover:bg-[#C35A34] shrink-0 shadow-sm"
           >
             <CountryFlag country={country} className="w-4 h-3" />
-            Pedir orçamento em {country === "PT" ? "Portugal" : "Espanha"}
+            Pedir orçamento
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -409,7 +416,7 @@ export function HomeContent() {
                   </ul>
                 </div>
                 <Link
-                  href={`/pedir-orcamento?country=${country}&area=${area.id}`}
+                  href={quoteHref({ area: area.id })}
                   className="relative inline-flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold text-white transition-opacity hover:opacity-90"
                   style={{ backgroundColor: area.accent }}
                 >
@@ -434,7 +441,7 @@ export function HomeContent() {
               </p>
             </div>
             <Link
-              href={`/pedir-orcamento?country=${country}`}
+              href={quoteHref()}
               className="inline-flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold text-[#0F4C5C] bg-white border border-[#E6E4DD] hover:border-[#0F4C5C]/40 transition-colors"
             >
               Descrever o meu pedido

@@ -38,10 +38,7 @@ function buildJsonLd() {
     url: SITE_URL,
     logo: `${SITE_URL}/icon.svg`,
     email: CONTACT_EMAIL,
-    areaServed: [
-      { "@type": "Country", name: "Portugal" },
-      { "@type": "Country", name: "Espanha" },
-    ],
+    areaServed: { "@type": "Country", name: "Portugal" },
     description: HOME_DESCRIPTION,
   };
 
@@ -65,8 +62,8 @@ function buildJsonLd() {
         name: area.name,
         description: area.tagline,
         provider: { "@id": `${SITE_URL}/#organization` },
-        areaServed: ["PT", "ES"],
-        url: `${SITE_URL}/pedir-orcamento?area=${area.id}`,
+        areaServed: "PT",
+        url: `${SITE_URL}/?area=${area.id}#pedir-orcamento`,
       },
     })),
   };

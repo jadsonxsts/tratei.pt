@@ -73,12 +73,12 @@ export default function ClientePedidosPage() {
             Os Meus Pedidos de Orçamento
           </h1>
           <p className="text-sm text-slate-600">
-            Acompanhe os seus pedidos em Portugal e Espanha e compare propostas
+            Acompanhe os seus pedidos e compare propostas
             verificadas.
           </p>
         </div>
         <Link
-          href="/pedir-orcamento"
+          href="/#pedir-orcamento"
           className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-white bg-[#D96B43] hover:bg-[#C35A34] shadow-xs"
         >
           <Sparkles className="w-4 h-4" />
@@ -99,11 +99,11 @@ export default function ClientePedidosPage() {
             Ainda não tem pedidos publicados
           </h2>
           <p className="text-sm text-slate-600 max-w-md mx-auto">
-            Descreva o serviço que precisa em Portugal ou Espanha e receba
+            Descreva o serviço que precisa e receba
             propostas de profissionais verificados.
           </p>
           <Link
-            href="/pedir-orcamento"
+            href="/#pedir-orcamento"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white bg-[#0F4C5C] hover:bg-[#0A3642]"
           >
             Pedir primeiro orçamento
@@ -119,7 +119,7 @@ export default function ClientePedidosPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-1 rounded-lg bg-[#F8F7F4] border border-[#E6E4DD] text-xs font-semibold text-slate-800">
-                    {req.country === "PT" ? "🇵🇹 Portugal" : "🇪🇸 Espanha"}
+                    🇵🇹 Portugal
                   </span>
                   <span className="px-2.5 py-1 rounded-lg bg-[#0F4C5C]/10 text-xs font-semibold text-[#0F4C5C]">
                     {req.serviceItem.namePt}

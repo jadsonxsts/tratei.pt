@@ -62,7 +62,6 @@ export default function SolicitacoesPage() {
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
   const [approvedCategories, setApprovedCategories] = useState<string[]>([]);
 
-  const [countryFilter, setCountryFilter] = useState<"ALL" | "PT" | "ES">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -125,8 +124,6 @@ export default function SolicitacoesPage() {
   const currentList = activeTab === "mine" ? myRequests : opportunities;
 
   const filtered = currentList.filter((r) => {
-    const matchCountry =
-      countryFilter === "ALL" || r.country === countryFilter;
     const q = searchQuery.trim().toLowerCase();
     const matchSearch =
       !q ||
@@ -134,7 +131,7 @@ export default function SolicitacoesPage() {
       r.description.toLowerCase().includes(q) ||
       r.serviceItem.namePt.toLowerCase().includes(q) ||
       (r.trackingCode ?? "").toLowerCase().includes(q);
-    return matchCountry && matchSearch;
+    return matchSearch;
   });
 
   if (loading) {
@@ -160,7 +157,7 @@ export default function SolicitacoesPage() {
                 : "Minhas Solicitações"}
             </h1>
             <p className="text-xs text-slate-500">
-              Portugal &amp; Espanha · Profissionais verificados
+              Portugal · Profissionais verificados
             </p>
           </div>
         </div>
@@ -178,7 +175,7 @@ export default function SolicitacoesPage() {
             <RefreshCw className="w-4 h-4" />
           </button>
           <Link
-            href="/pedir-orcamento"
+            href="/#pedir-orcamento"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm text-white bg-[#D96B43] hover:bg-[#C35A34] shadow-xs"
           >
             <Sparkles className="w-4 h-4" />
@@ -231,20 +228,6 @@ export default function SolicitacoesPage() {
               className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-[#F8F7F4] text-xs sm:text-sm focus:bg-white focus:outline-none"
             />
           </div>
-          {(["ALL", "PT", "ES"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCountryFilter(c)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-                countryFilter === c
-                  ? "bg-[#0E7C66] text-white"
-                  : "bg-[#F8F7F4] text-slate-600 hover:bg-slate-200/70"
-              }`}
-            >
-              {c === "ALL" ? "Todos" : c === "PT" ? "🇵🇹 PT" : "🇪🇸 ES"}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -358,7 +341,7 @@ export default function SolicitacoesPage() {
                           : "Cat. C · Contabilidade"}
                     </span>
                     <span className="px-2.5 py-1 rounded-full font-semibold bg-amber-50 text-amber-900 border border-amber-200/70">
-                      {req.country === "PT" ? "🇵🇹 Portugal" : "🇪🇸 Espanha"}
+                      🇵🇹 Portugal
                     </span>
                   </div>
 

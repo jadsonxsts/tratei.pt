@@ -47,7 +47,7 @@ export function Navbar() {
       <div className="bg-gradient-to-r from-[#0A3642] via-[#0F4C5C] to-[#0E7C66] text-white/95 text-[11px] sm:text-xs py-1.5 px-4 text-center">
         <span>
           O <strong>Tratei</strong> é uma plataforma de intermediação em{" "}
-          <strong>Portugal e Espanha</strong>. Os serviços são prestados por
+          <strong>Portugal</strong>. Os serviços são prestados por
           profissionais independentes.
         </span>
       </div>
@@ -92,7 +92,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <Link
-            href="/pedir-orcamento"
+            href="/#pedir-orcamento"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#D96B43] text-white hover:bg-[#C35A34] shadow-xs transition-all"
           >
             <Sparkles className="w-3.5 h-3.5" />

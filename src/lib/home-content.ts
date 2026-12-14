@@ -12,7 +12,7 @@ export const CONTACT_EMAIL = "contato@tratei.pt";
 export const HOME_TITLE =
   "Tratei.pt — Ajuda com documentação, imigração e burocracia em Portugal";
 export const HOME_DESCRIPTION =
-  "Peça ajuda com AIMA, NIF, NISS, IRS, nacionalidade e reconhecimento de diplomas. Receba propostas de advogados, contabilistas e especialistas verificados. Pedido grátis.";
+  "Peça ajuda com AIMA, NIF, IRS, nacionalidade, diplomas, explicações e apoio académico. Receba propostas de profissionais verificados em Portugal. Pedido grátis.";
 
 export const HOME_KEYWORDS = [
   "ajuda com documentação em Portugal",
@@ -27,6 +27,11 @@ export const HOME_KEYWORDS = [
   "abrir atividade nas Finanças",
   "reconhecimento de diplomas",
   "candidatura a universidades em Portugal",
+  "explicações",
+  "explicador",
+  "apoio académico",
+  "explicações para exames nacionais",
+  "revisão de dissertação",
   "estudantes internacionais Portugal",
   "advogado de imigração",
   "contabilista certificado",
@@ -66,11 +71,12 @@ export const PERSONAS: Persona[] = [
   {
     id: "estudantes",
     title: "Estudantes",
-    lead: "Vai estudar em Portugal ou em Espanha, ou já cá está? Organize candidaturas, equivalências e prazos sem perder nada.",
+    lead: "Vai estudar em Portugal ou já cá está? Organize candidaturas, equivalências e prazos sem perder nada.",
     tasks: [
       "Candidatura a universidades e politécnicos",
       "Reconhecimento e equivalência de diplomas",
       "Bolsas de estudo e Erasmus+",
+      "Explicações e preparação para exames",
       "Mentoria e revisão de trabalhos (a autoria é sempre sua)",
     ],
     area: "academica",
@@ -131,6 +137,10 @@ export const EVERYDAY_TASKS: EverydayTask[] = [
   { label: "Transcrição de casamento", hint: "Casamentos celebrados no estrangeiro", slug: "transcricao-de-casamento" },
   { label: "Reconhecimento de diplomas", hint: "Equivalências e registo de grau", slug: "reconhecimento-diplomas" },
   { label: "Candidatura à universidade", hint: "Estudante internacional e concursos", slug: "candidatura-universidades" },
+  { label: "Explicações", hint: "Exames nacionais, Maiores de 23 e disciplinas", slug: "explicacoes-exames" },
+  { label: "Mentoria académica", hint: "Metodologia para dissertação e tese", slug: "mentoria-metodologica" },
+  { label: "Revisão e formatação", hint: "Normas APA e NP 405, revisão linguística", slug: "revisao-formatacao-academica" },
+  { label: "Bolsas de estudo", hint: "Candidaturas a bolsas e Erasmus+", slug: "bolsas-de-estudo" },
   { label: "Abrir atividade", hint: "Recibos verdes nas Finanças", slug: "abertura-de-atividade" },
   { label: "Entregar o IRS", hint: "Declaração anual e reembolsos", slug: "declaracao-irs" },
   { label: "Exame de português (CIPLE)", hint: "Preparação para nacionalidade e residência", slug: "aulas-de-portugues" },
@@ -149,7 +159,7 @@ export interface FaqItem {
 export const FAQ_ITEMS: FaqItem[] = [
   {
     q: "O que é o Tratei.pt?",
-    a: "É uma plataforma que liga quem precisa de ajuda com documentação e burocracia em Portugal e em Espanha a profissionais verificados: advogados, solicitadores, contabilistas certificados e especialistas em documentação, apoio académico e carreira. Descreve o seu caso uma vez, recebe propostas com preço e prazo, e escolhe com quem quer avançar.",
+    a: "É uma plataforma que liga quem precisa de ajuda com documentação e burocracia em Portugal a profissionais verificados: advogados, solicitadores, contabilistas certificados e especialistas em documentação, apoio académico e carreira. Descreve o seu caso uma vez, recebe propostas com preço e prazo, e escolhe com quem quer avançar.",
   },
   {
     q: "Quem pode pedir ajuda?",
@@ -174,10 +184,6 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     q: "A Assessoria Académica faz o meu trabalho ou a minha tese?",
     a: "Não. Os mentores ajudam com candidaturas, reconhecimento de diplomas, metodologia, revisão linguística e formatação, mas a autoria é sempre do estudante. Propostas para redigir trabalhos avaliados em nome do estudante são bloqueadas pela moderação.",
-  },
-  {
-    q: "Posso pedir ajuda para Portugal e para Espanha?",
-    a: "Sim. No pedido de orçamento escolhe Portugal ou Espanha. Todos os valores são apresentados em euros, com o IVA indicado.",
   },
   {
     q: "Como acompanho o meu pedido?",

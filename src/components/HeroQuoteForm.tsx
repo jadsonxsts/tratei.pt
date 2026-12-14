@@ -2,18 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   CheckCircle2,
-  Euro,
   Sparkles,
   AlertCircle,
 } from "lucide-react";
 import { CountryFlag } from "./CountryFlag";
-import { CountrySelector, type CountryOption } from "./CountrySelector";
-import { groupCatalogByArea } from "@/lib/service-areas";
+import { getAreaById, getAreaForItem, groupCatalogByArea } from "@/lib/service-areas";
 
 interface CatalogItem {
   id: string;
@@ -29,23 +28,25 @@ interface SessionUser {
   role?: string;
 }
 
-interface HeroQuoteFormProps {
-  country: CountryOption;
-  onCountryChange: (c: CountryOption) => void;
+/** Data de hoje no formato do campo <input type="date"> (hora local). */
+function todayIso(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-const URGENCY_OPTIONS = [
-  { value: "URGENTE", label: "Urgente (2–3 dias)" },
-  { value: "ESTA_SEMANA", label: "Esta semana" },
-  { value: "ESTE_MES", label: "Este mês" },
-  { value: "FLEXIVEL", label: "Flexível" },
-] as const;
+// Por agora o Tratei.pt só opera em Portugal
+const country = "PT" as const;
 
-export function HeroQuoteForm({
-  country,
-  onCountryChange,
-}: HeroQuoteFormProps) {
+/**
+ * Único formulário de pedido de orçamento do site (homepage, #pedir-orcamento).
+ * Aceita ?service=<slug> (salta para os detalhes) ou ?area=<id> na URL.
+ */
+export function HeroQuoteForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const linkService = searchParams.get("service");
+  const linkArea = searchParams.get("area");
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -56,10 +57,7 @@ export function HeroQuoteForm({
   // Passo 2
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [urgency, setUrgency] = useState<
-    "URGENTE" | "ESTA_SEMANA" | "ESTE_MES" | "FLEXIVEL"
-  >("ESTA_SEMANA");
-  const [budgetEur, setBudgetEur] = useState("");
+  const [deadline, setDeadline] = useState("");
 
   // Passo 3 (sem registo/palavra-passe — Nome, WhatsApp e Email)
   const [fullName, setFullName] = useState("");
@@ -81,11 +79,6 @@ export function HeroQuoteForm({
     ]).then(([catData, meData]) => {
       const items: CatalogItem[] = catData.items ?? [];
       setCatalog(items);
-      if (items.length > 0) {
-        const preferred =
-          items.find((i) => i.slug === "assessoria-migracao") ?? items[0];
-        setServiceItemId(preferred.id);
-      }
       const me: SessionUser | null = meData.user ?? null;
       setUser(me);
       // Cliente com sessão: pré-preenche (pode alterar)
@@ -95,6 +88,29 @@ export function HeroQuoteForm({
       }
     });
   }, []);
+
+  // Serviço escolhido por link (?service=) ou área (?area=); senão, o primeiro da lista
+  useEffect(() => {
+    if (catalog.length === 0) return;
+    const bySlug = linkService ? catalog.find((i) => i.slug === linkService) : undefined;
+    const area = getAreaById(linkArea);
+    const byArea = area
+      ? catalog.find((i) => i.slug === area.defaultSlug) ??
+        catalog.find((i) => getAreaForItem(i).id === area.id)
+      : undefined;
+    const preferred =
+      bySlug ?? byArea ?? catalog.find((i) => i.slug === "assessoria-migracao") ?? catalog[0];
+    setServiceItemId(preferred.id);
+    if (bySlug) {
+      setError(null);
+      setStep(2);
+    } else if (linkArea) {
+      setStep(1);
+    }
+    if (bySlug || area) {
+      document.getElementById("pedir-orcamento")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [catalog, linkService, linkArea]);
 
   const selectedService = catalog.find((c) => c.id === serviceItemId);
 
@@ -116,6 +132,14 @@ export function HeroQuoteForm({
       setError("Descreva o que precisa (mínimo 15 caracteres).");
       return;
     }
+    if (!deadline) {
+      setError("Indique para quando precisa do serviço.");
+      return;
+    }
+    if (deadline < todayIso()) {
+      setError("A data não pode ser anterior a hoje.");
+      return;
+    }
     setError(null);
     setStep(3);
   }
@@ -134,8 +158,7 @@ export function HeroQuoteForm({
           serviceItemId,
           title,
           description,
-          urgency,
-          budgetEur: budgetEur ? Number(budgetEur) : null,
+          desiredDeadlineAt: deadline,
           guestName: fullName,
           guestWhatsapp: whatsapp,
           guestEmail: email,
@@ -183,7 +206,7 @@ export function HeroQuoteForm({
             href={result.trackingUrl}
             className="w-full py-3 rounded-xl font-bold text-sm text-white bg-[#0F4C5C] hover:bg-[#0A3642] inline-flex items-center justify-center gap-2"
           >
-            Acompanhar minha solicitação
+            Acompanhar o meu pedido
             <ArrowRight className="w-4 h-4" />
           </Link>
           <button
@@ -193,7 +216,7 @@ export function HeroQuoteForm({
               setStep(1);
               setTitle("");
               setDescription("");
-              setBudgetEur("");
+              setDeadline("");
             }}
             className="text-xs font-semibold text-slate-500 hover:text-[#0F4C5C] py-1 cursor-pointer"
           >
@@ -214,9 +237,6 @@ export function HeroQuoteForm({
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#F8F7F4] border border-[#E6E4DD] text-slate-700">
           <CountryFlag country="PT" className="w-4 h-3" />
           <span>Portugal</span>
-          <span className="text-slate-300">·</span>
-          <CountryFlag country="ES" className="w-4 h-3" />
-          <span>Espanha</span>
         </span>
       </div>
 
@@ -232,7 +252,7 @@ export function HeroQuoteForm({
       {/* Stepper interativo de 3 passos */}
       <div className="grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
         {[
-          { n: 1 as const, label: "1. País & Serviço" },
+          { n: 1 as const, label: "1. Serviço" },
           { n: 2 as const, label: "2. Detalhes" },
           { n: 3 as const, label: "3. Publicar" },
         ].map((item) => (
@@ -264,17 +284,6 @@ export function HeroQuoteForm({
       {/* PASSO 1 */}
       {step === 1 && (
         <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700">
-              Onde precisa do serviço?
-            </label>
-            <CountrySelector
-              value={country}
-              onChange={onCountryChange}
-              className="w-full"
-            />
-          </div>
-
           <div className="space-y-1.5">
             <label
               htmlFor="hero-service-select"
@@ -327,7 +336,7 @@ export function HeroQuoteForm({
           <div className="flex items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8F7F4] border border-[#E6E4DD] font-semibold text-slate-700">
               <CountryFlag country={country} className="w-4 h-3" />
-              {country === "PT" ? "Portugal" : "Espanha"}
+              Portugal
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-[#0F4C5C]/10 font-semibold text-[#0F4C5C] truncate">
               {selectedService?.namePt}
@@ -359,47 +368,28 @@ export function HeroQuoteForm({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Urgência
-              </label>
-              <select
-                value={urgency}
-                onChange={(e) =>
-                  setUrgency(
-                    e.target.value as
-                      | "URGENTE"
-                      | "ESTA_SEMANA"
-                      | "ESTE_MES"
-                      | "FLEXIVEL"
-                  )
-                }
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white"
-              >
-                {URGENCY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+          <div>
+            <label
+              htmlFor="hero-deadline"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
+              Para quando precisa? *
+            </label>
+            <div className="relative">
+              <CalendarDays className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="hero-deadline"
+                type="date"
+                required
+                min={todayIso()}
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F4C5C]/25"
+              />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Orçamento ref. (€)
-              </label>
-              <div className="relative">
-                <Euro className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="number"
-                  min="0"
-                  value={budgetEur}
-                  onChange={(e) => setBudgetEur(e.target.value)}
-                  placeholder="Opcional"
-                  className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs"
-                />
-              </div>
-            </div>
+            <p className="text-[11px] text-slate-500 mt-1">
+              A data até à qual gostaria de ter o serviço concluído.
+            </p>
           </div>
 
           <div className="flex items-center gap-2 pt-1">

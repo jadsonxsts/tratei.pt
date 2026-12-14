@@ -47,7 +47,7 @@ export default function RootLayout({
             <div className="space-y-2 max-w-xl">
               <TrateiLogo size="sm" />
               <p className="text-xs text-slate-600 leading-relaxed">
-                O Tratei.pt é uma plataforma de intermediação que ajuda imigrantes, estudantes e residentes a tratar da documentação do dia a dia em Portugal e em Espanha. Os serviços são prestados por profissionais independentes e verificados. Valores apresentados em euros (€), com indicação do IVA aplicável.
+                O Tratei.pt é uma plataforma de intermediação que ajuda imigrantes, estudantes e residentes a tratar da documentação do dia a dia em Portugal. Os serviços são prestados por profissionais independentes e verificados. Valores apresentados em euros (€), com indicação do IVA aplicável.
               </p>
             </div>
             <div className="text-xs text-slate-500 space-y-1">
@@ -56,7 +56,7 @@ export default function RootLayout({
                   {CONTACT_EMAIL}
                 </a>
               </p>
-              <p>Portugal e Espanha · Euros (€) · RGPD</p>
+              <p>Portugal · Euros (€) · RGPD</p>
               <p>© {new Date().getFullYear()} Tratei.pt</p>
             </div>
           </div>

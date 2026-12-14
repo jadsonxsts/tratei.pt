@@ -171,7 +171,7 @@ export const AREA_SERVICE_NAMES: Record<ServiceAreaId, string[]> = {
   ],
   fiscal: ["Abrir Atividade", "Declaração de IRS", "Contabilidade Mensal"],
   academica: [
-    "Candidatura a Universidades (PT/ES)",
+    "Candidatura a Universidades",
     "Reconhecimento de Diplomas",
     "Bolsas de Estudo e Erasmus+",
     "Mentoria Metodológica (TCC, Mestrado)",

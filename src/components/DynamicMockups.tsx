@@ -93,8 +93,8 @@ const SCENARIOS = [
   },
   {
     id: "fiscal",
-    label: "🇪🇸 Abrir Atividade / Fiscal",
-    country: "🇪🇸 Espanha",
+    label: "🇵🇹 Abrir Atividade / Fiscal",
+    country: "🇵🇹 Portugal",
     category: "Fiscal · Regulado",
     code: "TR719304",
     client: "Rafael Oliveira",
@@ -168,7 +168,7 @@ const SCENARIOS = [
 
 /**
  * Secção 2: Mockup Dinâmico Interativo "Do Pedido às Propostas ao Vivo"
- * Permite clicar nos cenários reais (Migração PT, Fiscal ES, Documentações PT)
+ * Permite clicar nos cenários reais (Migração, Fiscal, Documentações)
  * e ver o painel do cliente atualizar dinamicamente em tempo real!
  */
 export function InteractiveLiveMockup() {

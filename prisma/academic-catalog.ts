@@ -12,9 +12,9 @@ export const ACADEMIC_CATALOG = [
     namePt: "Candidatura a Universidades",
     nameEn: "University Applications",
     descriptionPt:
-      "Escolha de cursos, prazos e documentos para o concurso de estudante internacional em Portugal ou Espanha.",
+      "Escolha de cursos, prazos e documentos para o concurso de estudante internacional em Portugal.",
     descriptionEn:
-      "Course selection, deadlines and paperwork for international student admission in Portugal or Spain.",
+      "Course selection, deadlines and paperwork for international student admission in Portugal.",
     commissionRate: 0.15,
     sortOrder: 30,
   },
@@ -24,9 +24,9 @@ export const ACADEMIC_CATALOG = [
     namePt: "Reconhecimento de Diplomas",
     nameEn: "Degree Recognition",
     descriptionPt:
-      "Apoio na preparação do pedido de reconhecimento ou equivalência de graus (DGES em Portugal, homologação em Espanha).",
+      "Apoio na preparação do pedido de reconhecimento ou equivalência de graus junto da DGES e das instituições de ensino superior.",
     descriptionEn:
-      "Support preparing degree recognition or equivalence requests (DGES in Portugal, homologación in Spain).",
+      "Support preparing degree recognition or equivalence requests with DGES and higher education institutions.",
     commissionRate: 0.15,
     sortOrder: 31,
   },
@@ -72,9 +72,9 @@ export const ACADEMIC_CATALOG = [
     namePt: "Explicações e Exames de Acesso",
     nameEn: "Tutoring & Admission Exams",
     descriptionPt:
-      "Explicações e preparação para exames nacionais, provas Maiores de 23 e PCE/EvAU.",
+      "Explicações e preparação para exames nacionais, provas Maiores de 23 e acesso ao ensino superior.",
     descriptionEn:
-      "Tutoring and preparation for national exams, Over-23 access exams and PCE/EvAU.",
+      "Tutoring and preparation for national exams, Over-23 access exams and higher education entry.",
     commissionRate: 0.15,
     sortOrder: 35,
   },

@@ -265,7 +265,7 @@ export default function ProfissionalPainelPage() {
                         </div>
                         <p className="text-xs text-slate-500">
                           {req.serviceItem.namePt} ·{" "}
-                          {req.country === "PT" ? "🇵🇹 Portugal" : "🇪🇸 Espanha"}
+                          🇵🇹 Portugal
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-[11px]">
                           <span className="px-2 py-0.5 rounded-md bg-white border border-[#E6E4DD] font-semibold text-slate-700">

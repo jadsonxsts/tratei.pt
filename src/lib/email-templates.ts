@@ -166,7 +166,6 @@ export function newRequestForProfessionalEmail(p: {
   serviceName: string;
   title: string;
   description: string;
-  country: string;
   urgency?: string | null;
   desiredDeadlineAt?: Date | null;
   budgetCents?: number | null;
@@ -176,7 +175,6 @@ export function newRequestForProfessionalEmail(p: {
   const rows: Row[] = [
     ["Código", code],
     ["Serviço", p.serviceName],
-    ["País", p.country === "ES" ? "Espanha" : "Portugal"],
   ];
   if (p.urgency) rows.push(["Urgência", URGENCY_LABELS[p.urgency] ?? p.urgency]);
   if (p.desiredDeadlineAt) rows.push(["Prazo desejado", formatDatePT(p.desiredDeadlineAt)]);
@@ -204,6 +202,82 @@ export function newRequestForProfessionalEmail(p: {
       truncate(p.description, 600),
       "",
       `Ver e enviar proposta: ${url}`,
+    ]),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* 2b. Admin: nova solicitação na plataforma                            */
+/* ------------------------------------------------------------------ */
+
+export function newRequestForAdminEmail(p: {
+  to: string;
+  adminName: string;
+  requestId: string;
+  trackingCode: string | null;
+  areaName: string;
+  serviceName: string;
+  title: string;
+  description: string;
+  clientName: string;
+  clientEmail: string;
+  clientWhatsapp: string | null;
+  urgency?: string | null;
+  desiredDeadlineAt?: Date | null;
+  budgetCents?: number | null;
+  moderationFlagged: boolean;
+  moderationNotes?: string | null;
+  professionalsNotified: number;
+}): EmailMessage {
+  const url = `${getAppUrl()}/admin`;
+  const code = p.trackingCode ?? "—";
+  const rows: Row[] = [
+    ["Código", code],
+    ["Área", p.areaName],
+    ["Serviço", p.serviceName],
+    ["Cliente", p.clientName],
+    ["Email", p.clientEmail],
+  ];
+  if (p.clientWhatsapp) rows.push(["WhatsApp", p.clientWhatsapp]);
+  if (p.urgency) rows.push(["Urgência", URGENCY_LABELS[p.urgency] ?? p.urgency]);
+  if (p.desiredDeadlineAt) rows.push(["Prazo desejado", formatDatePT(p.desiredDeadlineAt)]);
+  if (p.budgetCents) rows.push(["Orçamento indicativo", formatCurrencyEUR(p.budgetCents)]);
+  rows.push([
+    "Profissionais avisados",
+    p.moderationFlagged ? "Nenhum (retido pela moderação)" : String(p.professionalsNotified),
+  ]);
+
+  const flagNote = p.moderationFlagged
+    ? `<strong style="color:#b91c1c;">Atenção: este pedido foi sinalizado pela moderação</strong>${
+        p.moderationNotes ? ` (${esc(p.moderationNotes)})` : ""
+      } e não foi enviado aos profissionais. Reveja-o no painel.`
+    : "Os contactos do cliente são privados: não os partilhe com profissionais antes do pagamento.";
+
+  return {
+    to: p.to,
+    subject: `${p.moderationFlagged ? "[Moderação] " : ""}Nova solicitação ${code}: ${truncate(p.title, 50)}`,
+    idempotencyKey: `admin-new-request/${p.requestId}/${p.to}`,
+    html: layout({
+      preheader: `${p.areaName} · ${p.serviceName} · ${p.clientName}`,
+      heading: "Nova solicitação na plataforma",
+      intro: `Olá ${esc(firstName(p.adminName))}, entrou um novo pedido de orçamento no Tratei.pt.`,
+      rows: [["Título", p.title], ...rows],
+      quote: truncate(p.description, 800),
+      cta: { label: "Abrir o painel de administração", url },
+      footnote: flagNote,
+    }),
+    text: textVersion([
+      `Olá ${firstName(p.adminName)},`,
+      "",
+      p.moderationFlagged
+        ? "Entrou um novo pedido SINALIZADO PELA MODERAÇÃO (não foi enviado aos profissionais)."
+        : "Entrou um novo pedido de orçamento no Tratei.pt.",
+      `Título: ${p.title}`,
+      ...rows.map(([l, v]) => `${l}: ${v}`),
+      "",
+      truncate(p.description, 800),
+      "",
+      `Painel de administração: ${url}`,
     ]),
   };
 }

@@ -38,7 +38,7 @@ export default function OpengraphImage() {
             A papelada do dia a dia, tratada por quem sabe.
           </div>
           <div style={{ display: "flex", fontSize: 30, color: "rgba(255,255,255,0.85)", maxWidth: 980, lineHeight: 1.3 }}>
-            AIMA, NIF, Segurança Social, IRS, nacionalidade e diplomas. Profissionais verificados em Portugal e Espanha.
+            AIMA, NIF, IRS, nacionalidade, diplomas, explicações e apoio académico. Profissionais verificados em Portugal.
           </div>
         </div>
 

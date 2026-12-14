@@ -13,7 +13,8 @@ import { notifyRequestCreated, runNotification } from "@/lib/notifications";
 import { normalizeWhatsapp } from "@/lib/phone";
 
 const createRequestSchema = z.object({
-  country: z.nativeEnum(CountryCode).default(CountryCode.PT),
+  // Por agora só Portugal: o valor enviado é ignorado e o pedido fica sempre em PT
+  country: z.unknown().optional(),
   serviceItemId: z.string().min(1, "Selecione o serviço pretendido."),
   title: z
     .string()
@@ -29,7 +30,23 @@ const createRequestSchema = z.object({
     .enum(["URGENTE", "ESTA_SEMANA", "ESTE_MES", "FLEXIVEL"])
     .optional()
     .nullable(),
-  desiredDeadlineAt: z.string().optional().nullable(),
+  // Data pretendida (AAAA-MM-DD), escolhida no formulário; não pode ser no passado
+  desiredDeadlineAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Indique uma data válida.")
+    .refine((v) => !Number.isNaN(new Date(`${v}T12:00:00Z`).getTime()), "Indique uma data válida.")
+    .refine((v) => {
+      // Tolerância de um dia para fusos horários
+      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+      return v >= yesterday;
+    }, "A data não pode ser anterior a hoje.")
+    .refine((v) => {
+      const max = new Date();
+      max.setFullYear(max.getFullYear() + 2);
+      return new Date(`${v}T12:00:00Z`) <= max;
+    }, "Escolha uma data nos próximos 2 anos.")
+    .optional()
+    .nullable(),
   budgetEur: z.number().nonnegative().max(100000).optional().nullable(),
   documentIds: z.array(z.string()).optional().default([]),
   // Contacto do cliente (sem cadastro/senha): sempre obrigatório
@@ -192,7 +209,10 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error: "Verifique os campos do pedido de orçamento.",
+          // Mostra a primeira mensagem concreta (ex.: data inválida)
+          error:
+            Object.values(parsed.error.flatten().fieldErrors).flat()[0] ??
+            "Verifique os campos do pedido de orçamento.",
           details: parsed.error.flatten(),
         },
         { status: 400 }
@@ -285,13 +305,14 @@ export async function POST(req: NextRequest) {
           trackingToken,
           clientUserId: clientUserId!,
           serviceItemId: serviceItem.id,
-          country: data.country,
+          country: CountryCode.PT,
           categoryGroup: serviceItem.categoryGroup,
           title: data.title,
           description: data.description,
           urgency: data.urgency ?? null,
+          // Meio-dia UTC: a data mostrada é a mesma em qualquer fuso
           desiredDeadlineAt: data.desiredDeadlineAt
-            ? new Date(data.desiredDeadlineAt)
+            ? new Date(`${data.desiredDeadlineAt}T12:00:00Z`)
             : null,
           budgetCents,
           contactWhatsapp,
